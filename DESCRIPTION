@@ -1,0 +1,35 @@
+Package: factorverse
+Title: Tools for Bayesian Factor Analysis with Rcpp
+Version: 0.1.0
+Authors@R: 
+    person("Peter", "Dunson", email = "peteradunsonn@gmail.com", role = c("aut", "cre"))
+Description: Provides wrappers for fitting Bayesian factor models using
+    both Stan and Rcpp implementations, along with utilities for
+    evaluating model fits, loading simulation datasets, and a
+    Shiny-based Conditional-Independence Explorer.
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Imports:
+    Rcpp,
+    RcppArmadillo,
+    shiny,
+    plotly,
+    DT,
+    Matrix,
+    moments,
+    transport,
+    dplyr,
+    MASS,
+    abind,
+    pheatmap,
+    purrr
+Suggests:
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
+LinkingTo:
+    Rcpp,
+    RcppArmadillo
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
