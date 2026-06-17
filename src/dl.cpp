@@ -199,9 +199,9 @@ Rcpp::List linearDL_cpp(const arma::mat& X,
       ps = sig_lin(lambda, b, K, X, as, bs);
       
       // DL prior updates
-      psi = psi_dl(lambda, phi, tau);
-      tau = tau_dl(lambda, phi, a);
       phi = phi_dl(lambda, a);
+      tau = tau_dl(lambda, phi, a);
+      psi = psi_dl(lambda, phi, tau);
       arma::mat phitau_l = phi * tau;                    // phi_pk * tau
       arma::mat var_lam_l = psi % (phitau_l % phitau_l); // psi * (phi*tau)^2
       var_lam_l.transform([](double v){ return (v < 1e-10 || !std::isfinite(v)) ? 1e-10 : v; });
