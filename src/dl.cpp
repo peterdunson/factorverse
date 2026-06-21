@@ -37,29 +37,32 @@ static double rinvgauss(double mu, double lambda) {
 // ---- DL prior updates ----
 inline arma::mat psi_dl(const arma::mat& lambda,
                         const arma::mat& phi,
-                        double tau) {
+                        const arma::vec& tau) {
    if (lambda.n_cols == 0) return arma::zeros<arma::mat>(lambda.n_rows, 0);
    int P = lambda.n_rows, K = lambda.n_cols;
    arma::mat out(P,K);
    for (int p=0; p<P; ++p) {
       for (int k=0; k<K; ++k) {
-         double mu = phi(p,k) * tau / (std::abs(lambda(p,k)) + 1e-10);
+         double mu = phi(p,k) * tau(p) / (std::abs(lambda(p,k)) + 1e-10);
          out(p,k) = 1.0 / rinvgauss(mu, 1.0);
       }
    }
    return out;
 }
 
-inline double tau_dl(const arma::mat& lambda,
-                     const arma::mat& phi,
-                     double a) {
-   if (lambda.n_cols == 0) return 1.0;
-   double num = 0.0;
-   for (int p=0; p<lambda.n_rows; ++p)
-      for (int k=0; k<lambda.n_cols; ++k)
+inline arma::vec tau_dl(const arma::mat& lambda,
+                        const arma::mat& phi,
+                        double a) {
+   int P = lambda.n_rows, K = lambda.n_cols;
+   if (K == 0) return arma::ones<arma::vec>(P);
+   arma::vec tau(P);
+   for (int p=0; p<P; ++p) {
+      double num = 0.0;
+      for (int k=0; k<K; ++k)
          num += std::abs(lambda(p,k)) / phi(p,k);
-   return rgig(a*lambda.n_rows*lambda.n_cols - lambda.n_rows*lambda.n_cols,
-               2.0*num, 1.0);
+      tau(p) = rgig(a*K - K, 2.0*num, 1.0);
+   }
+   return tau;
 }
 
 inline arma::mat phi_dl(const arma::mat& lambda, double a) {
@@ -173,9 +176,9 @@ Rcpp::List linearDL_cpp(const arma::mat& X,
    arma::mat lambda = arma::ones<arma::mat>(P,K);
    arma::mat b = randn<arma::mat>(n,K);
    arma::mat phi = arma::ones<arma::mat>(P,K) / double(K);
-   double tau = 1.0;
+   arma::vec tau = arma::ones<arma::vec>(P);
    arma::mat psi = arma::ones<arma::mat>(P,K);
-   arma::mat phitau = phi * tau;                 // phi_pk * tau
+   arma::mat phitau = phi.each_col() % tau;      // phi_pk * tau_p (per row)
    arma::mat var_lam = psi % (phitau % phitau);  // psi * (phi*tau)^2  = paper variance
    var_lam.transform([](double v){ return (v < 1e-10 || !std::isfinite(v)) ? 1e-10 : v; });
    arma::mat Plam = 1.0 / var_lam;               // precision = 1 / variance
@@ -199,10 +202,10 @@ Rcpp::List linearDL_cpp(const arma::mat& X,
       ps = sig_lin(lambda, b, K, X, as, bs);
       
       // DL prior updates
-      phi = phi_dl(lambda, a);
-      tau = tau_dl(lambda, phi, a);
-      psi = psi_dl(lambda, phi, tau);
-      arma::mat phitau_l = phi * tau;                    // phi_pk * tau
+      phi = phi_dl(lambda, a);          // phi | lambda
+      tau = tau_dl(lambda, phi, a);     // tau | lambda, phi
+      psi = psi_dl(lambda, phi, tau);   // psi | lambda, phi, tau
+      arma::mat phitau_l = phi.each_col() % tau;         // phi_pk * tau_p (per row)
       arma::mat var_lam_l = psi % (phitau_l % phitau_l); // psi * (phi*tau)^2
       var_lam_l.transform([](double v){ return (v < 1e-10 || !std::isfinite(v)) ? 1e-10 : v; });
       Plam = 1.0 / var_lam_l;                            // precision = 1/variance
