@@ -206,7 +206,7 @@ run_simulation <- function(param_sets, N, B = 100, method, base_seed = 42, k0 = 
 }
 
 # ── Full run ─────────────────────────────────────────────────────────────────
-methods <- c("mnl")
+methods <- c("mgps", "ssl", "dl", "hs", "bass", "mnl")
 
 for (method in methods) {
    cat(sprintf("\n── %s | K=%d, P=%d (sparse blocks) ──\n", toupper(method), K, P))

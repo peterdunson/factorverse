@@ -23,7 +23,9 @@ Imports:
     MASS,
     abind,
     pheatmap,
-    purrr
+    purrr,
+    coda,
+    stats
 Suggests:
     knitr,
     rmarkdown
