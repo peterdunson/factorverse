@@ -8,7 +8,7 @@
 
 ```r
 # Requires the devtools package
-devtools::install_github("peterdunson/factorverse-package")
+devtools::install_github("peterdunson/factorverse")
 ```
 
 ---
