@@ -27,7 +27,7 @@ sim_fit(
 \item{k0}{Number of factors to fit.}
 
 \item{probs}{Credible interval tail probabilities. Default
-\code{c(0.025, 0.975)} for a 95\\% interval.}
+\code{c(0.025, 0.975)} for a 95\% interval.}
 
 \item{nrun, burn}{Total Gibbs iterations and burn-in. Defaults
 \code{16000}/\code{8000} match the paper.}

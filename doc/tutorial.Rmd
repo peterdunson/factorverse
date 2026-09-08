@@ -104,9 +104,10 @@ library(factorverse)
 We build an example with clear structure so the fit can be checked against the
 truth: **three factors** over $P = 12$ variables, with $n = 300$ observations.
 Each factor drives a distinct block of four variables, so the loading matrix is
-block-sparse and the covariance has three visible blocks. The package's
-`simulate_factor_data()` generates the data and returns the true covariance
-$\boldsymbol{\Omega}$ alongside it.
+block-sparse and the covariance has three visible blocks. `sim_lambda()`
+builds this block-sparse loading matrix directly, and `sim_data()` draws data
+from the resulting covariance
+$\boldsymbol{\Omega} = \boldsymbol{\Lambda}\boldsymbol{\Lambda}^{\top} + \boldsymbol{\Sigma}$.
 
 ```{r simulate}
 n <- 300
@@ -114,14 +115,11 @@ P <- 12
 K <- 3
 
 # Block-sparse loadings: factor k loads on variables (4k-3):(4k)
-Lambda <- matrix(0, P, K)
-for (k in 1:K) Lambda[((k - 1) * 4 + 1):(k * 4), k] <- 1.2
+Lambda <- sim_lambda(P = P, K = K, val = 1.2)
+Sigma  <- diag(rep(0.3, P))
+Omega  <- tcrossprod(Lambda) + Sigma
 
-Sigma <- diag(rep(0.3, P))
-
-sim   <- simulate_factor_data(Lambda, Sigma, n = n, seed = 42)
-dat   <- sim$dat
-Omega <- sim$Omega
+dat <- sim_data(list(Lambda = Lambda, Sigma = Sigma, Omega = Omega), N = n, seed = 42)
 ```
 
 The true loading matrix shows the block structure: each factor (column) loads
@@ -299,23 +297,34 @@ estimate.
 
 ## Running a full simulation study
 
-The steps above evaluate a single dataset. To repeat the exercise over many
-replicates and several methods at once, `run_omega_study()` simulates `B`
-datasets, fits each method to every one, and records the per-replicate metrics;
-`summarize_omega_study()` collapses them into mean, median, and standard
-deviation, the format used in the package's simulation tables.
+The steps above evaluate a single dataset with one fixed loading pattern. To
+study accuracy, calibration, and computational efficiency across many
+replicates, several signal strengths, and multiple methods at once,
+`sim_run()` builds the same four-parameter-set design used throughout the
+package's simulation studies (two loading magnitudes crossed with
+equal/unequal residual variances), fits every method to `B` replicate
+datasets per set, and records recovery, coverage, and timing/ESS metrics.
+`sim_summarize()` collapses the output into the mean/median/SD, coverage, and
+efficiency tables used in the package's simulation results.
 
 ```{r study, eval = FALSE}
-study <- run_omega_study(
-  Lambda  = Lambda,
-  Sigma   = Sigma,
-  n       = n,
-  B       = 100,
+study <- sim_run(
+  P = P, K = K, N = n, B = 100,
   methods = c("dl", "mgps"),
-  nrun    = 10000, burn = 5000
+  nrun = 10000, burn = 5000
 )
-summarize_omega_study(study)
+
+tables <- sim_summarize(study)
+tables$mse
+tables$coverage
+tables$efficiency
 ```
+
+By default `sim_run()` sweeps $\lambda \in \{1, 5\}$ against equal and unequal
+residual variances (four parameter sets total, matching the paper's design);
+pass `lambdas`, `sigma_equal`, or `sigma_unequal` to customize the sweep, and
+`ess_reps = 0` to skip effective-sample-size computation if you only need
+recovery and coverage.
 
 ## Trying a different prior
 

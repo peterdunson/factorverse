@@ -59,8 +59,8 @@ sim_lambda <- function(P, K, val) {
 #' Crosses the loading magnitudes in \code{lambdas} with the two residual
 #' variance structures \code{sigma_equal} and \code{sigma_unequal} to produce
 #' a list of parameter sets, each containing \code{Lambda}, \code{Sigma}, and
-#' the implied marginal covariance \code{Omega = Lambda Lambda' + Sigma}. With
-#' the defaults this reproduces the four-set design used throughout the
+#' the implied marginal covariance \eqn{\Omega = \Lambda \Lambda^\top + \Sigma}.
+#' With the defaults this reproduces the four-set design used throughout the
 #' tutorial paper (\eqn{\lambda \in \{1, 5\}} times equal/unequal residual
 #' variance).
 #'
@@ -156,7 +156,7 @@ sim_data <- function(params, N, seed = NULL) {
 #'   \code{"ssl"}, \code{"dl"}, \code{"hs"}, \code{"bass"}, \code{"mnl"}.
 #' @param k0 Number of factors to fit.
 #' @param probs Credible interval tail probabilities. Default
-#'   \code{c(0.025, 0.975)} for a 95\% interval.
+#'   \code{c(0.025, 0.975)} for a 95% interval.
 #' @param nrun,burn Total Gibbs iterations and burn-in. Defaults
 #'   \code{16000}/\code{8000} match the paper.
 #' @param compute_time Logical; whether to record wall-clock sampling time.

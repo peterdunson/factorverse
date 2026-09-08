@@ -1,4 +1,12 @@
-setwd("/Users/peterdunson/Documents/factorverse/paper_simulations/tutorial_sims/k2_p10")
+# -- Resolve this script's own directory, so it runs from any machine / wd --
+script_dir <- local({
+   args <- commandArgs(trailingOnly = FALSE)
+   f <- sub("^--file=", "", grep("^--file=", args, value = TRUE))
+   for (i in seq_len(sys.nframe())) if (!is.null(o <- sys.frame(i)$ofile)) f <- o
+   if (length(f) && nzchar(f[1])) dirname(normalizePath(f[1])) else getwd()
+})
+
+setwd(script_dir)
 
 library(ggplot2)
 library(tidyr)

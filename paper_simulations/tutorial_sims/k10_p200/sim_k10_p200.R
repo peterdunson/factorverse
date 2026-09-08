@@ -1,7 +1,15 @@
 library(factorverse)
 library(coda)
 
-out_dir   <- "/Users/peterdunson/Documents/factorverse/paper_simulations/tutorial_sims/k10_p200/fits"
+# -- Resolve this script's own directory, so it runs from any machine / wd --
+script_dir <- local({
+   args <- commandArgs(trailingOnly = FALSE)
+   f <- sub("^--file=", "", grep("^--file=", args, value = TRUE))
+   for (i in seq_len(sys.nframe())) if (!is.null(o <- sys.frame(i)$ofile)) f <- o
+   if (length(f) && nzchar(f[1])) dirname(normalizePath(f[1])) else getwd()
+})
+
+out_dir   <- file.path(script_dir, "fits")
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 N         <- 200

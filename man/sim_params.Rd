@@ -37,8 +37,8 @@ ordered lambda-major: \code{(lambdas[1], equal)}, \code{(lambdas[1],
 Crosses the loading magnitudes in \code{lambdas} with the two residual
 variance structures \code{sigma_equal} and \code{sigma_unequal} to produce
 a list of parameter sets, each containing \code{Lambda}, \code{Sigma}, and
-the implied marginal covariance \code{Omega = Lambda Lambda' + Sigma}. With
-the defaults this reproduces the four-set design used throughout the
+the implied marginal covariance \eqn{\Omega = \Lambda \Lambda^\top + \Sigma}.
+With the defaults this reproduces the four-set design used throughout the
 tutorial paper (\eqn{\lambda \in \{1, 5\}} times equal/unequal residual
 variance).
 }

@@ -66,14 +66,11 @@ P <- 12
 K <- 3
 
 # Block-sparse loadings: factor k loads on variables (4k-3):(4k)
-Lambda <- matrix(0, P, K)
-for (k in 1:K) Lambda[((k - 1) * 4 + 1):(k * 4), k] <- 1.2
+Lambda <- sim_lambda(P = P, K = K, val = 1.2)
+Sigma  <- diag(rep(0.3, P))
+Omega  <- tcrossprod(Lambda) + Sigma
 
-Sigma <- diag(rep(0.3, P))
-
-sim   <- simulate_factor_data(Lambda, Sigma, n = n, seed = 42)
-dat   <- sim$dat
-Omega <- sim$Omega
+dat <- sim_data(list(Lambda = Lambda, Sigma = Sigma, Omega = Omega), N = n, seed = 42)
 
 ## ----true-lambda, fig.width = 4.5, fig.height = 6, out.width = "55%", fig.cap = "True block-sparse loading matrix."----
 heat(Lambda, digits = 1, limits = c(-1.2, 1.2)) +
@@ -186,15 +183,16 @@ ggplot(cov_df, aes(coverage, group, fill = group)) +
   theme(axis.text.y = element_text(size = 11, color = "grey25"))
 
 ## ----study, eval = FALSE------------------------------------------------------
-# study <- run_omega_study(
-#   Lambda  = Lambda,
-#   Sigma   = Sigma,
-#   n       = n,
-#   B       = 100,
+# study <- sim_run(
+#   P = P, K = K, N = n, B = 100,
 #   methods = c("dl", "mgps"),
-#   nrun    = 10000, burn = 5000
+#   nrun = 10000, burn = 5000
 # )
-# summarize_omega_study(study)
+# 
+# tables <- sim_summarize(study)
+# tables$mse
+# tables$coverage
+# tables$efficiency
 
 ## ----other-method, eval = FALSE-----------------------------------------------
 # fit_hs <- fit_bfm(
