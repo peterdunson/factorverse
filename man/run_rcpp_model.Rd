@@ -55,8 +55,6 @@ run_rcpp_model(
 \item{keep_posterior}{Logical. Return posterior draws.}
 
 \item{keep_Lambda_hat}{Logical. Return posterior mean of loadings.}
-
-\item{project_dir}{Character. Base directory for project files (default: working directory).}
 }
 \value{
 A list containing (optionally) \code{$fit} (all chains), \code{$posterior} (draws), \code{$Lambda_hat} (posterior mean).

@@ -2,10 +2,13 @@
 #' @import transport
 #' @import moments
 #' @importFrom pheatmap pheatmap
-#' @importFrom dplyr mutate
+#' @importFrom dplyr mutate row_number
 #' @importFrom purrr map list_rbind
 #' @importFrom dplyr %>%
 #' @importFrom MASS ginv
+#' @importFrom stats cor cov density median qnorm quantile shapiro.test
+#' @importFrom graphics hist legend lines mtext par plot.new title
+#' @importFrom grDevices colorRampPalette
 
 #' @title Analyze Bayesian Factor Model Fits
 #' @description
@@ -274,14 +277,14 @@ score_correlation <- function(Y, fit, label = "Model") {
       cor_eps,
       cluster_rows = FALSE,
       cluster_cols = FALSE,
-      main         = paste(label, "Residual Correlations (ε-ε)"),
+      main         = paste(label, "Residual Correlations (\u03b5-\u03b5)"),
       color        = correlation_color_scale(),
       breaks       = seq(-1, 1, length.out = 51)
    )
    if (ncol(resid) > 1) {
       safe_hist(
          cor_eps[lower.tri(cor_eps)],
-         main = paste(label, "Off-diag ε-ε Correlations"),
+         main = paste(label, "Off-diag \u03b5-\u03b5 Correlations"),
          xlab = "Correlation",
          col = "salmon",
          border = "white"
@@ -294,13 +297,13 @@ score_correlation <- function(Y, fit, label = "Model") {
       cor_b_eps,
       cluster_rows = FALSE,
       cluster_cols = FALSE,
-      main         = paste(label, "Factor–Residual Correlations (η-ε)"),
+      main         = paste(label, "Factor\u2013Residual Correlations (\u03b7-\u03b5)"),
       color        = correlation_color_scale(),
       breaks       = seq(-1, 1, length.out = 51)
    )
    safe_hist(
       as.numeric(cor_b_eps),
-      main = paste(label, "η–ε Correlations Distribution"),
+      main = paste(label, "\u03b7\u2013\u03b5 Correlations Distribution"),
       xlab = "Correlation",
       col = "lightgreen",
       border = "white",
@@ -315,19 +318,19 @@ score_correlation <- function(Y, fit, label = "Model") {
          cor_eta,
          cluster_rows = FALSE,
          cluster_cols = FALSE,
-         main         = paste(label, "Factor–Factor Correlations (η–η)"),
+         main         = paste(label, "Factor\u2013Factor Correlations (\u03b7\u2013\u03b7)"),
          color        = correlation_color_scale(),
          breaks       = seq(-1, 1, length.out = 51)
       )
    } else if (ncol(eta) > 1) {
       plot.new()
-      title(main = paste(label, "Factor–Factor (η–η) Correlations"))
+      title(main = paste(label, "Factor\u2013Factor (\u03b7\u2013\u03b7) Correlations"))
       mtext("No variation to plot", side = 3)
    }
    if (ncol(eta) > 1 && length(unique(as.numeric(cor_eta))) > 1) {
       safe_hist(
          cor_eta[lower.tri(cor_eta)],
-         main = paste(label, "Off-diag η–η Correlations"),
+         main = paste(label, "Off-diag \u03b7\u2013\u03b7 Correlations"),
          xlab = "Correlation",
          col = "skyblue",
          border = "darkblue",
@@ -337,13 +340,13 @@ score_correlation <- function(Y, fit, label = "Model") {
    
    # Print summary of the correlations
    if (ncol(resid) > 1) {
-      cat(sprintf("\n[%s] Max abs off-diag ε-ε: %.3f\n", label, max(abs(cor_eps[lower.tri(cor_eps)]))))
+      cat(sprintf("\n[%s] Max abs off-diag \u03b5-\u03b5: %.3f\n", label, max(abs(cor_eps[lower.tri(cor_eps)]))))
    }
    if (length(cor_b_eps) > 0) {
-      cat(sprintf("[%s] Max abs η-ε: %.3f\n", label, max(abs(cor_b_eps))))
+      cat(sprintf("[%s] Max abs \u03b7-\u03b5: %.3f\n", label, max(abs(cor_b_eps))))
    }
    if (ncol(eta) > 1 && length(unique(as.numeric(cor_eta))) > 1) {
-      cat(sprintf("[%s] Max abs off-diag η–η: %.3f\n", label, max(abs(cor_eta[lower.tri(cor_eta)]))))
+      cat(sprintf("[%s] Max abs off-diag \u03b7\u2013\u03b7: %.3f\n", label, max(abs(cor_eta[lower.tri(cor_eta)]))))
    }
    
    invisible(list(
@@ -665,7 +668,7 @@ safe_factor_scores <- function(Y, L) {
    inv_L <- tryCatch(
       solve(crossprod_L),
       error = function(e) {
-         warning("Matrix LᵀL is singular; using generalized inverse", call. = FALSE)
+         warning("Matrix L\u1d40L is singular; using generalized inverse", call. = FALSE)
          ginv(crossprod_L)
       }
    )

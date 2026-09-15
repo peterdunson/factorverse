@@ -329,6 +329,7 @@ sim_fit <- function(dat, method, k0, probs = c(0.025, 0.975),
 #'
 #' @return A data frame with one row per (parameter set, replicate, method),
 #'   containing MSE/bias metrics, coverage metrics, and timing/ESS metrics.
+#' @importFrom utils flush.console
 #' @export
 sim_run <- function(P, K, N = 200, B = 1, methods,
                     lambdas = c(1, 5),

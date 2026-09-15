@@ -11,6 +11,106 @@
 devtools::install_github("peterdunson/factorverse")
 ```
 
+The package compiles C++ via `Rcpp`/`RcppArmadillo`, so a C++17 toolchain must
+be present before installing:
+
+- **macOS** — Xcode command line tools (`xcode-select --install`)
+- **Windows** — [Rtools](https://cran.r-project.org/bin/windows/Rtools/), matched to your R version
+- **Linux** — `g++` (e.g. `build-essential` on Debian/Ubuntu)
+
+No other system libraries are required.
+
+---
+
+## Reproducing the paper
+
+This repository reproduces the simulation results and **Tables 6–17** of
+*Tutorial for Bayesian Factor Models*.
+
+### Setup
+
+```sh
+git clone https://github.com/peterdunson/factorverse.git
+cd factorverse
+
+Rscript -e 'install.packages("renv"); renv::restore()'   # pinned environment
+R CMD INSTALL .                                          # build factorverse
+```
+
+`renv.lock` pins all 61 packages against R 4.5.1. `renv::restore()` installs
+exactly those versions.
+
+### Running
+
+One entry point, two modes:
+
+```sh
+Rscript run_all.R          # rebuild Tables 6-17 from the saved fits  (~1 second)
+Rscript run_all.R --full   # re-run every simulation, then the tables (>34 hours)
+Rscript run_all.R --help
+```
+
+**The default is the fast mode**, and it is the one to use for verification.
+It reads the fitted results committed under
+`paper_simulations/tutorial_sims/*/fits/` and rebuilds every table from them.
+
+`--full` re-runs all four scenarios from scratch and **overwrites those saved
+fits**. The committed fits record about 34 hours of pure sampler time (0.3 h,
+0.9 h, 6.7 h and 26.1 h for `K=1,P=5`, `K=2,P=10`, `K=5,P=50` and
+`K=10,P=200`), so allow well over a day.
+
+Output lands in `results/`:
+
+| Path | Contents |
+|---|---|
+| `results/tables/tableNN_<kind>_<scenario>.tex` | LaTeX matching the manuscript |
+| `results/tables/tableNN_<kind>_<scenario>.csv` | full precision, for diffing |
+| `results/session_info.txt` | R and package versions, and the mode used |
+
+### Checking the output against the manuscript
+
+```sh
+Rscript tools/compare_to_paper.R path/to/main.tex
+```
+
+This extracts every numeric cell of Tables 6–17 from the LaTeX source and
+compares it with the regenerated tables, classifying each difference. On the
+original machine, **689 of the 708 cells in the deterministic tables (97.3%)
+are character-identical to the manuscript**, and no cell differs in value
+beyond the final printed digit.
+
+### Seeds
+
+Every dataset is drawn from a seed fixed by its position in the design:
+
+```r
+set.seed(base_seed + p_idx * B + b)
+```
+
+with `base_seed = 42`, `p_idx` the parameter set (1–4), `B` the replicate count
+for the scenario (200, or 100 for `K=10,P=200`), and `b` the replicate index.
+The seed depends only on the design and not on execution order, so replicates
+reproduce individually and in any order. `factanal_sim.R` uses the identical
+scheme, so the classical factor-analysis baseline sees exactly the same
+datasets as the Bayesian methods.
+
+### What will and will not reproduce exactly
+
+**Deterministic given the seeds** — Tables 6, 7, 9, 10, 12, 13, 15 and 16
+(MSE and coverage). These should reproduce exactly on any machine.
+
+**Hardware-dependent** — Tables 8, 11, 14 and 17. `Time (s)` is wall-clock and
+`ESS/sec` is derived from it, so both depend on CPU, memory bandwidth, BLAS
+implementation and machine load. Expect the same ordering of methods and the
+same order of magnitude, not the same digits. The `ESS` column itself is
+deterministic; only its per-second normalisation is not.
+
+**A note on rounding.** Nineteen cells in the manuscript carry a final digit
+one higher than a single rounding of the underlying value, because those
+tables were rounded twice while being typeset (0.02748 became 0.0275 and then
+0.028). The values are not in dispute — the `.csv` files carry full precision
+and are the authoritative artefact.
+
 ---
 
 ## Overview

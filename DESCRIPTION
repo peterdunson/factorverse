@@ -3,20 +3,16 @@ Title: Tools for Bayesian Factor Analysis with Rcpp
 Version: 0.1.0
 Authors@R: 
     person("Peter", "Dunson", email = "peteradunsonn@gmail.com", role = c("aut", "cre"))
-Description: Provides wrappers for fitting Bayesian factor models using
-    both Stan and Rcpp implementations, along with utilities for
-    evaluating model fits, loading simulation datasets, and a
-    Shiny-based Conditional-Independence Explorer.
+Description: Provides Gibbs samplers for Bayesian factor models under a
+    range of shrinkage and sparsity priors on the loading matrix,
+    implemented in C++ via RcppArmadillo, along with utilities for
+    simulating from a known truth and evaluating covariance recovery,
+    calibration, and sampling efficiency.
 License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
 Imports:
     Rcpp,
-    RcppArmadillo,
-    shiny,
-    plotly,
-    DT,
-    Matrix,
     moments,
     transport,
     dplyr,
@@ -28,7 +24,9 @@ Imports:
     stats
 Suggests:
     knitr,
-    rmarkdown
+    rmarkdown,
+    ggplot2,
+    scales
 VignetteBuilder: knitr
 LinkingTo:
     Rcpp,

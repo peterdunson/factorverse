@@ -8,7 +8,6 @@
 #' Selects the appropriate sampler, loads and processes the data, and manages multiple chains.
 #' @param method Character. Model method: one of \code{"mgps"}, \code{"ssl"}, \code{"hs"}, \code{"bass"}, \code{"dl"}, \code{"mnl"}.
 #' @param dat Numeric matrix or data.frame. The data matrix to model (already loaded in R; not a file path).
-#' @param project_dir Character. Base directory for project files (default: working directory).
 #' @param output_subdir Character. Subdirectory for saving results (optional).
 #' @param chains Integer. Number of chains to run (default: 4).
 #' @param nrun Integer. Total MCMC iterations (default: 16000).

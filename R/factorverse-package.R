@@ -1,13 +1,17 @@
-#' factorverse: Tools for Bayesian Factor Modeling via Stan and Rcpp
+#' factorverse: Tools for Bayesian Factor Modeling via Rcpp
 #'
-#' The factorverse package provides functions to fit Bayesian factor models using
-#' both Rcpp and Stan implementations. It includes utilities for evaluating model fits,
-#' managing simulations, and running samplers with different shrinkage priors.
+#' The factorverse package fits Bayesian factor models with a range of
+#' shrinkage and sparsity priors on the loading matrix, using Gibbs samplers
+#' implemented in C++ via RcppArmadillo. It also provides utilities for
+#' simulating from a known truth, evaluating covariance recovery and interval
+#' calibration, and diagnosing fits to real data.
 #'
 #' Key functions include:
 #' \itemize{
-#'   \item \code{\link{run_rcpp_model}} — Fit Bayesian factor models via Rcpp.
-#'   \item \code{\link{run_stan_model}} — Fit Bayesian factor models via Stan.
+#'   \item \code{\link{fit_bfm}} — Fit a Bayesian factor model (main interface).
+#'   \item \code{\link{run_rcpp_model}} — The underlying sampler driver.
+#'   \item \code{\link{sim_run}} — Run a full replicated simulation study.
+#'   \item \code{\link{sim_summarize}} — Collapse a study into summary tables.
 #'   \item \code{\link{analyze_factor_fits}} — Evaluate and compare model fits.
 #'   \item \code{\link{score_correlation}} — Compute correlation scores for fits.
 #'   \item \code{\link{summarize_fit_diagnostics}} — Summarize convergence diagnostics.
