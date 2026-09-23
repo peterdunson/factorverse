@@ -115,8 +115,16 @@ fit_fn <- function(dat, method, k0 = 10, probs = c(0.025, 0.975),
    gc()
    
    Omega_hat_ut <- rowMeans(ut_draws)
-   Omega_lo_ut  <- apply(ut_draws, 1, quantile, probs = probs[1])
-   Omega_hi_ut  <- apply(ut_draws, 1, quantile, probs = probs[2])
+   # Row chunks: same values as apply() on the full matrix, without its full-size copy
+   Omega_lo_ut  <- numeric(n_ut)
+   Omega_hi_ut  <- numeric(n_ut)
+   for (s in seq(1L, n_ut, by = 1000L)) {
+      rows <- s:min(s + 999L, n_ut)
+      chunk <- ut_draws[rows, , drop = FALSE]
+      Omega_lo_ut[rows] <- apply(chunk, 1, quantile, probs = probs[1])
+      Omega_hi_ut[rows] <- apply(chunk, 1, quantile, probs = probs[2])
+   }
+   rm(chunk)
    
    rm(ut_draws)
    gc()
@@ -161,6 +169,16 @@ run_simulation <- function(param_sets, N, B = 100, method, base_seed = 42, k0 = 
       ut         <- upper.tri(Omega_true, diag = TRUE)
       offdiag    <- upper.tri(Omega_true, diag = FALSE)
       dg         <- diag(TRUE, Pp)
+      
+      # Resume: reuse a finished param set (each rep reseeds, so results are identical)
+      ckpt <- file.path(out_dir, "checkpoints",
+                        sprintf("sim_%s_%d_%d_set%d.rds", method, K, P, p_idx))
+      if (file.exists(ckpt)) {
+         results[idx:(idx + B - 1L)] <- readRDS(ckpt)
+         idx <- idx + B
+         cat(sprintf("  Param set %d/%d: loaded from checkpoint\n", p_idx, length(param_sets)))
+         next
+      }
       
       cat(sprintf("\n  Param set %d/%d\n", p_idx, length(param_sets)))
       flush.console()
@@ -208,6 +226,8 @@ run_simulation <- function(param_sets, N, B = 100, method, base_seed = 42, k0 = 
          cat(sprintf("    rep %3d/%d  [%.1fs]\n", b, B, result$time_sec))
          flush.console()
       }
+      dir.create(dirname(ckpt), recursive = TRUE, showWarnings = FALSE)
+      saveRDS(results[(idx - B):(idx - 1L)], ckpt)
    }
    
    do.call(rbind, results)
@@ -215,6 +235,10 @@ run_simulation <- function(param_sets, N, B = 100, method, base_seed = 42, k0 = 
 
 # ── Full run ─────────────────────────────────────────────────────────────────
 methods <- c("mgps", "ssl", "dl", "hs", "bass", "mnl")
+
+# Optional: restrict to a subset of methods, e.g. Rscript sim_*.R bass mnl
+cli_methods <- commandArgs(trailingOnly = TRUE)
+if (length(cli_methods)) methods <- cli_methods
 
 for (method in methods) {
    cat(sprintf("\n── %s | K=%d, P=%d (sparse blocks) ──\n", toupper(method), K, P))
@@ -231,6 +255,7 @@ for (method in methods) {
    
    fname <- file.path(out_dir, sprintf("sim_%s_%d_%d.rds", method, K, P))
    saveRDS(results, fname)
+   unlink(file.path(out_dir, "checkpoints", sprintf("sim_%s_%d_%d_set*.rds", method, K, P)))
    cat(sprintf("  Saved: %s\n", fname))
    flush.console()
    

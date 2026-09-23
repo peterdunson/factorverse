@@ -148,6 +148,16 @@ run_simulation <- function(param_sets, N, B = 200, method, base_seed = 42, k0 = 
       ut      <- upper.tri(Omega_true, diag = TRUE)    # unique entries (symmetric)
       offdiag <- upper.tri(Omega_true, diag = FALSE)
       dg      <- diag(TRUE, Pp)
+      # Resume: reuse a finished param set (each rep reseeds, so results are identical)
+      ckpt <- file.path(out_dir, "checkpoints",
+                        sprintf("sim_%s_%d_%d_set%d.rds", method, K, P, p_idx))
+      if (file.exists(ckpt)) {
+         results[idx:(idx + B - 1L)] <- readRDS(ckpt)
+         idx <- idx + B
+         cat(sprintf("  Param set %d/%d: loaded from checkpoint\n", p_idx, length(param_sets)))
+         next
+      }
+      
       cat(sprintf("  Param set %d/%d ...\n", p_idx, length(param_sets)))
       
       for (b in seq_len(B)) {
@@ -191,6 +201,8 @@ run_simulation <- function(param_sets, N, B = 200, method, base_seed = 42, k0 = 
          )
          idx <- idx + 1L
       }
+      dir.create(dirname(ckpt), recursive = TRUE, showWarnings = FALSE)
+      saveRDS(results[(idx - B):(idx - 1L)], ckpt)
    }
    
    do.call(rbind, results)
@@ -198,7 +210,11 @@ run_simulation <- function(param_sets, N, B = 200, method, base_seed = 42, k0 = 
 
 # ── Full run ─────────────────────────────────────────────────────────────────
 # "mgps", "ssl", "dl", "hs", "bass", "mnl"
-methods <- c("ssl", "dl", "hs", "bass", "mnl")
+methods <- c("mgps", "ssl", "dl", "hs", "bass", "mnl")
+
+# Optional: restrict to a subset of methods, e.g. Rscript sim_*.R bass mnl
+cli_methods <- commandArgs(trailingOnly = TRUE)
+if (length(cli_methods)) methods <- cli_methods
 
 for (method in methods) {
    cat(sprintf("\n── %s | K=%d, P=%d (sparse blocks) ──\n", toupper(method), K, P))
@@ -214,6 +230,7 @@ for (method in methods) {
    
    fname <- file.path(out_dir, sprintf("sim_%s_%d_%d.rds", method, K, P))
    saveRDS(results, fname)
+   unlink(file.path(out_dir, "checkpoints", sprintf("sim_%s_%d_%d_set*.rds", method, K, P)))
    cat(sprintf("  Saved: %s\n", fname))
 }
 

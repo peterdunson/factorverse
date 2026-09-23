@@ -3,24 +3,86 @@
 #include <RcppArmadillo.h>
 using namespace arma;
 
-// ---- Generalized inverse Gaussian sampler (unchanged) ----
-static double rgig(double lam, double chi, double psi) {
-   double omega = std::sqrt(psi*chi), alpha = std::sqrt(chi/psi);
-   bool flip = lam < 0; if(flip) lam = -lam;
-   double t = std::sqrt((lam-1)*(lam-1) + omega*omega);
-   double mode = (lam>=1 ? (t + (lam-1))/omega : omega/(t + (lam-1)));
-   double lm = std::log(mode);
-   double cons = 0.5*(lam-1)*lm - 0.25*omega*(mode + 1/mode);
-   double maxp = ((lam+1) + std::sqrt((lam+1)*(lam+1)+omega*omega)) / omega;
-   double eq = 0.5*(lam+1)*std::log(maxp) - 0.25*omega*(maxp + 1/maxp) - cons;
-   double ext = std::exp(eq), U, L, prop;
+// ---- Generalized inverse Gaussian sampler ----
+// GIG(lam, chi, psi): density proportional to x^(lam-1) exp(-(psi*x + chi/x)/2).
+// Ratio-of-uniforms without mode shift on the standardized density
+// y^(lam-1) exp(-omega*(y + 1/y)/2), rescaled by alpha = sqrt(chi/psi).
+// For |lam| < 1 and small omega, where acceptance in that method collapses,
+// uses the rejection sampler of Hormann & Leydold (2014, Stat. Comput. 24).
+
+// Standardized GIG, lam >= 0: ratio-of-uniforms without mode shift
+static double gig_std_rou(double lam, double omega) {
+   double t    = std::sqrt((lam-1)*(lam-1) + omega*omega);
+   // mode of the standardized density: (lam-1+t)/omega = omega/(t - (lam-1))
+   double mode = (lam >= 1) ? (t + (lam-1))/omega : omega/(t - (lam-1));
+   double cons = 0.5*(lam-1)*std::log(mode) - 0.25*omega*(mode + 1.0/mode);
+   double maxp = ((lam+1) + std::sqrt((lam+1)*(lam+1) + omega*omega)) / omega;
+   double eq   = 0.5*(lam+1)*std::log(maxp) - 0.25*omega*(maxp + 1.0/maxp) - cons;
+   double ext  = std::exp(eq), U, L, prop;
    do {
       U = ext * R::runif(0,1);
       L = R::runif(0,1);
       prop = U/L;
    } while (std::log(L) > 0.5*(lam-1)*std::log(prop)
-               - 0.25*omega*(prop+1.0/prop) - cons);
-   return flip ? alpha/prop : prop/alpha;
+               - 0.25*omega*(prop + 1.0/prop) - cons);
+   return prop;
+}
+
+// Standardized GIG, 0 <= lam < 1 and small omega: Hormann & Leydold (2014)
+static double gig_std_hl(double lam, double omega) {
+   double t  = std::sqrt((lam-1)*(lam-1) + omega*omega);
+   double xm = omega/(t - (lam-1));          // mode
+   double x0 = omega/(1.0 - lam);
+   double xs = 2.0/omega;
+   double k0 = std::exp((lam-1)*std::log(xm) - 0.5*omega*(xm + 1.0/xm));
+   double A0 = k0 * x0, k1, A1, k2, A2;
+   if (x0 >= xs) {
+      k1 = 0.0; A1 = 0.0;
+      k2 = std::pow(x0, lam-1);
+      A2 = k2 * 2.0 * std::exp(-omega*x0/2.0) / omega;
+   } else {
+      k1 = std::exp(-omega);
+      A1 = (lam == 0.0) ? k1 * (std::log(2.0) - 2.0*std::log(omega))
+                        : k1 / lam * (std::pow(xs, lam) - std::pow(x0, lam));
+      k2 = std::pow(xs, lam-1);
+      A2 = k2 * 2.0 * std::exp(-1.0) / omega;
+   }
+   double Atot = A0 + A1 + A2;
+   while (true) {
+      double V = Atot * R::runif(0,1), X, hx;
+      if (V <= A0) {
+         X  = x0 * V / A0;
+         hx = k0;
+      } else if ((V -= A0) <= A1) {
+         if (lam == 0.0) {
+            X  = omega * std::exp(std::exp(omega) * V);
+            hx = k1 / X;
+         } else {
+            X  = std::pow(std::pow(x0, lam) + lam / k1 * V, 1.0/lam);
+            hx = k1 * std::pow(X, lam-1);
+         }
+      } else {
+         V -= A1;
+         double a = std::max(x0, xs);
+         X  = -2.0/omega * std::log(std::exp(-omega/2.0 * a) - omega/(2.0*k2) * V);
+         hx = k2 * std::exp(-omega/2.0 * X);
+      }
+      double U = R::runif(0,1) * hx;
+      if (std::log(U) <= (lam-1)*std::log(X) - omega/2.0*(X + 1.0/X))
+         return X;
+   }
+}
+
+static double rgig(double lam, double chi, double psi) {
+   const double tiny = std::numeric_limits<double>::min();
+   if (chi < tiny) chi = tiny;   // chi = 0 gives an improper GIG for lam <= 0
+   if (psi < tiny) psi = tiny;
+   double omega = std::sqrt(chi) * std::sqrt(psi);
+   double alpha = std::sqrt(chi) / std::sqrt(psi);
+   double l = std::abs(lam);
+   double y = (l < 1.0 && omega < std::min(0.5, (2.0/3.0)*std::sqrt(1.0 - l)))
+              ? gig_std_hl(l, omega) : gig_std_rou(l, omega);
+   return std::max((lam < 0) ? alpha / y : alpha * y, tiny);
 }
 
 // ---- Inverse Gaussian sampler ----

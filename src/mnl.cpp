@@ -13,8 +13,8 @@ using namespace arma;
 //   - Z update marginalizes b (closed-form t), NOT pMOM-at-current-b
 //   - b update: a, b_coef defined exactly as reference; random-walk MH (M=2, step=1)
 //   - psi = 1/(3*theta), deterministic per factor (NOT sampled)
-//   - theta ~ Beta(a_theta=1, b_theta=5), sampled from Z counts
-//   - Z initialized to ALL ONES, b to ZERO (reference init)
+//   - theta: MH step with Beta(a_theta=1 + n_k, b_theta=5 + n - n_k) proposal
+//   - Z initialized to ALL ONES, b to ZERO, psi to ONE (reference init)
 //   - Lambda_hat / b_hat summarized by the MEDIAN over draws (reference)
 // ============================================================================
 
@@ -44,7 +44,7 @@ inline arma::mat phi_mg_posterior(const arma::mat& Lambda,
    if (K == 0) return arma::zeros<arma::mat>(P, 0);
    arma::mat phi(P, K);
    arma::mat Lambda_sq = arma::square(Lambda);
-   arma::mat rate_phi  = df/2.0 + (Lambda_sq.each_row() % tau.t());
+   arma::mat rate_phi  = (df + (Lambda_sq.each_row() % tau.t())) / 2.0;
    for (int j = 0; j < P; ++j)
       for (int h = 0; h < K; ++h)
          phi(j,h) = R::rgamma((df + 1.0)/2.0, 1.0 / rate_phi(j,h));
@@ -65,7 +65,8 @@ inline arma::vec delta_mg_posterior(const arma::mat& Lambda,
       double ad = (h == 0) ? a1 + 0.5 * P * K
       : a2 + 0.5 * P * (K - h);
       arma::rowvec tau_sub = tau.subvec(h, K-1).t();
-      double bd = b1 + 0.5 / delta(h) * arma::dot(tau_sub, phiLambda.subvec(h, K-1));
+      double bd = ((h == 0) ? b1 : b2)
+         + 0.5 / delta(h) * arma::dot(tau_sub, phiLambda.subvec(h, K-1));
       delta(h) = R::rgamma(ad, 1.0 / bd);
       tau = arma::cumprod(delta);
    }
@@ -120,13 +121,14 @@ Rcpp::List linearMNL_cpp(const arma::mat& X,
    arma::vec  tau = arma::cumprod(delta);
    
    arma::vec  theta(K, arma::fill::value(0.5));
-   arma::vec  psi = 1.0 / (3.0 * theta);
-   
+   arma::vec  psi = arma::ones<arma::vec>(K);   // reference init
+
    // --- storage ---
    arma::cube Lambda_samps(P, K_max, Npost, arma::fill::zeros);
    arma::cube b_samps(n, K_max, Npost, arma::fill::zeros);
    arma::mat  Sigma_samps(P, Npost);
    arma::vec  K_samps(Npost);
+   arma::vec  theta_accept(K, arma::fill::zeros);   // post-burn-in MH acceptances
    int idx = 0;
    
    for (int it = 1; it <= nrun; ++it) {
@@ -146,6 +148,9 @@ Rcpp::List linearMNL_cpp(const arma::mat& X,
             }
             double t    = std::pow(a * psi(k), -1.5) * (1.0 + d*d/a) * std::exp(d*d/(2.0*a));
             double prob = 1.0 - (1.0 - theta(k)) / (1.0 - theta(k) + theta(k) * t);
+            if (std::isnan(prob))
+               Rcpp::stop("linearMNL_cpp: P(Z=1) is NaN at iteration %d, subject i=%d, factor k=%d (1-based)",
+                          it, i + 1, k + 1);
             if (prob < 0.0) prob = 0.0;
             if (prob > 1.0) prob = 1.0;
             Z(i,k) = R::rbinom(1, prob);
@@ -173,10 +178,17 @@ Rcpp::List linearMNL_cpp(const arma::mat& X,
          }
       }
       
-      // ===== 3. Update theta, then psi = 1/(3 theta) =====
+      // ===== 3. Update theta (MH, Beta proposal), then psi = 1/(3 theta) =====
       for (int k = 0; k < K; ++k) {
          double sumZ = arma::accu(Z.col(k));
-         theta(k) = R::rbeta(a_theta + sumZ, b_theta + (double)n - sumZ);
+         double S    = arma::accu(arma::square(b.col(k)));   // scores from step 2
+         double cand = R::rbeta(a_theta + sumZ, b_theta + (double)n - sumZ);
+         double logr = -1.5 * S * (cand - theta(k));
+         if (sumZ > 0) logr += 1.5 * sumZ * (std::log(cand) - std::log(theta(k)));
+         if (std::log(R::runif(0.0, 1.0)) <= logr) {
+            theta(k) = cand;
+            if (it > burn) theta_accept(k) += 1.0;
+         }
       }
       psi = 1.0 / (3.0 * theta);
       
@@ -236,6 +248,7 @@ Rcpp::List linearMNL_cpp(const arma::mat& X,
       Rcpp::Named("Sigma_samps")  = Sigma_samps,
       Rcpp::Named("K_samps")      = K_samps,
       Rcpp::Named("Lambda_hat")   = Lambda_hat,
-      Rcpp::Named("b_hat")        = b_hat
+      Rcpp::Named("b_hat")        = b_hat,
+      Rcpp::Named("theta_accept") = theta_accept / (double)(nrun - burn)
    );
 }

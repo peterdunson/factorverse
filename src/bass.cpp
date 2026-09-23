@@ -6,8 +6,8 @@ using namespace arma;
 // ---- 3-level Structured Shrinkage Prior (Zhao et al. 2016) ----
 
 // Sample theta with sparse/dense mixture
-inline arma::mat sample_theta(const arma::mat& lambda, 
-                              const arma::mat& delta, 
+inline arma::mat sample_theta(const arma::mat& lambda,
+                              const arma::mat& delta,
                               const arma::vec& phi,
                               const arma::uvec& z,
                               double a) {
@@ -33,23 +33,33 @@ inline arma::uvec sample_z(const arma::mat& lambda,
                            double a) {
    int K = lambda.n_cols, P = lambda.n_rows;
    arma::uvec out(K);
-   
+   // log Gamma(a+1/2) - log Gamma(a): constant in the sparse marginal
+   const double lg_const = R::lgammafn(a + 0.5) - R::lgammafn(a);
+
    for(int k=0; k<K; ++k) {
-      // Log posterior odds for z_h=1 (sparse) vs z_h=0 (dense)
+      // Log scores for z_h=1 (sparse) vs z_h=0 (dense); the (2*pi)^(-1/2)
+      // factor is common to both and omitted
       double log_sparse = std::log(pi);
       double log_dense = std::log(1.0 - pi);
-      
+
       for(int p=0; p<P; ++p) {
          double lam2 = std::pow(lambda(p,k), 2);
-         // Sparse: likelihood under Ga(a+0.5, delta_{jh}+0.5*lam^2)
-         log_sparse += (a + 0.5) * std::log(delta(p,k) + 0.5*lam2) 
-            - std::log(delta(p,k) + 0.5*lam2) * (1.0/(delta(p,k) + 0.5*lam2));
-         // Dense: likelihood under fixed variance 1/phi_h
-         log_dense += -0.5 * std::log(phi(k)) - 0.5 * lam2 * phi(k);
+         // Sparse: N(0, 1/theta) with theta ~ Ga(a, delta_{jh}) integrated out
+         log_sparse += lg_const + a * std::log(delta(p,k))
+            - (a + 0.5) * std::log(delta(p,k) + 0.5*lam2);
+         // Dense: N(0, 1/phi_h), phi_h a precision
+         log_dense += 0.5 * std::log(phi(k)) - 0.5 * lam2 * phi(k);
       }
-      
-      // Sample from Bernoulli with probability = exp(log_sparse)/(exp(log_sparse)+exp(log_dense))
-      double prob_sparse = 1.0 / (1.0 + std::exp(log_dense - log_sparse));
+
+      // P(z_h=1) = logistic(log_sparse - log_dense), evaluated without overflow
+      double diff = log_sparse - log_dense;
+      double prob_sparse;
+      if (diff >= 0) {
+         prob_sparse = 1.0 / (1.0 + std::exp(-diff));
+      } else {
+         double ed = std::exp(diff);
+         prob_sparse = ed / (1.0 + ed);
+      }
       out(k) = (R::runif(0, 1) < prob_sparse) ? 1 : 0;
    }
    return out;
@@ -63,41 +73,63 @@ inline double sample_pi(const arma::uvec& z) {
    return R::rbeta(1.0 + n_sparse, 1.0 + K - n_sparse);
 }
 
-inline arma::mat sample_delta(const arma::mat& theta, const arma::vec& phi, double b) {
+// Sparse factors: delta_{jh} ~ Ga(a + b, phi_h + theta_{jh}).
+// Dense factors are left unchanged here; they are redrawn from the prior
+// after the omega update in the main loop.
+inline arma::mat sample_delta(const arma::mat& delta,
+                              const arma::mat& theta,
+                              const arma::vec& phi,
+                              const arma::uvec& z,
+                              double a,
+                              double b) {
    if (theta.n_cols == 0) return arma::zeros<arma::mat>(theta.n_rows, 0);
    int P = theta.n_rows, K = theta.n_cols;
-   arma::mat out(P, K);
-   for(int p=0;p<P;++p)
-      for(int k=0;k<K;++k)
-         out(p,k) = R::rgamma(b + 1.0, 1.0/(phi(k) + theta(p,k)));
+   arma::mat out = delta;
+   for(int k=0;k<K;++k) {
+      if (z(k) != 1) continue;
+      for(int p=0;p<P;++p)
+         out(p,k) = R::rgamma(a + b, 1.0/(phi(k) + theta(p,k)));
+   }
    return out;
 }
 
-inline arma::vec sample_omega(const arma::mat& delta, const arma::vec& tau, double c) {
+// Sparse factors: phi_h ~ Ga(c + P*b, tau_h + sum_j delta_{jh}).
+// Dense factors:  phi_h ~ Ga(c + P/2, tau_h + sum_j lambda_{jh}^2 / 2),
+// with delta integrated out.
+inline arma::vec sample_omega(const arma::mat& delta,
+                              const arma::mat& lambda,
+                              const arma::vec& tau,
+                              const arma::uvec& z,
+                              double b,
+                              double c) {
    if (delta.n_cols == 0) return arma::zeros<arma::vec>(0);
    int K = delta.n_cols, P = delta.n_rows;
    arma::vec out(K);
-   for(int k=0;k<K;++k)
-      out(k) = R::rgamma(c + P, 1.0/(tau(k) + accu(delta.col(k))));
+   for(int k=0;k<K;++k) {
+      if (z(k) == 1)
+         out(k) = R::rgamma(c + P * b, 1.0/(tau(k) + accu(delta.col(k))));
+      else
+         out(k) = R::rgamma(c + 0.5 * P, 1.0/(tau(k) + 0.5 * accu(square(lambda.col(k)))));
+   }
    return out;
 }
 
-inline arma::vec sample_rho(const arma::vec& phi, double d, double eta_h) {
+inline arma::vec sample_rho(const arma::vec& phi, double c, double d, double eta_h) {
    if (phi.n_elem == 0) return arma::zeros<arma::vec>(0);
    int K = phi.n_elem;
    arma::vec out(K);
    for(int k=0;k<K;++k)
-      out(k) = R::rgamma(d + 1.0, 1.0/(eta_h + phi(k)));
+      out(k) = R::rgamma(c + d, 1.0/(eta_h + phi(k)));
    return out;
 }
 
-inline double sample_eta(const arma::vec& tau, double e, double gamma) {
+inline double sample_eta(const arma::vec& tau, double d, double e, double gamma) {
    int K = tau.n_elem;
-   return R::rgamma(e + K, 1.0/(gamma + accu(tau)));
+   return R::rgamma(e + K * d, 1.0/(gamma + accu(tau)));
 }
 
-inline double sample_gamma(double eta_h, double f, double nu) {
-   return R::rgamma(f + 1.0, 1.0/(nu + eta_h));
+inline double sample_gamma(double eta_h, double e, double f, double nu) {
+   return R::rgamma(e + f, 1.0/(nu + eta_h));
 }
 
 // ---- Linear Factor Model Updates (unchanged) ----
@@ -175,28 +207,28 @@ Rcpp::List linearBASS_cpp(const arma::mat& X,
    if (nrun <= burn) Rcpp::stop("nrun must exceed burn");
    int n     = X.n_rows, P = X.n_cols;
    int Npost = (nrun - burn)/thin;
-   
+
    // K settings: K_max for storage, K for current number of factors
    int K_max = P;
    int K = (k0 > 0) ? k0 : std::min(K_max, (int)std::floor(std::log(P) * 3.0));
    if (adapt && k0 > 0) K = k0;
-   
+
    // Annealing parameters for adaptation probability
    const double b0 = 1.0;
    const double b1 = 0.0005;
-   
+
    // -- hyperparameters for TPB prior (horseshoe at all levels) --
    double a=0.5, b_hyp=0.5, c=0.5, d=0.5, e=0.5, f=0.5;
    double nu = 1.0;
-   
+
    // -- noise prior
    double as=1.0, bs=0.3;
-   
+
    // --- Init
    arma::vec ps   = randg<arma::vec>(P, distr_param(as,1.0/bs));
    arma::mat lambda = arma::randn<arma::mat>(P,K);
    arma::mat b    = randn<arma::mat>(n,K);
-   
+
    // 3-level prior init
    arma::mat theta = arma::ones<arma::mat>(P,K);
    arma::mat delta = arma::ones<arma::mat>(P,K);
@@ -204,11 +236,11 @@ Rcpp::List linearBASS_cpp(const arma::mat& X,
    arma::vec rho   = arma::ones<arma::vec>(K);
    double    eta_h   = 1.0;
    double    gamma   = 1.0;
-   
+
    // Sparse/dense mixture init
    arma::uvec z(K); z.fill(1);  // Start with all sparse
    double pi = 0.5;  // Uniform prior mean
-   
+
    // storage
    arma::cube Lambda_samps(P, K_max, Npost, arma::fill::zeros);
    arma::cube b_samps(n, K_max, Npost, arma::fill::zeros);
@@ -217,27 +249,35 @@ Rcpp::List linearBASS_cpp(const arma::mat& X,
    arma::mat Z_samps(K_max, Npost, arma::fill::zeros);
    arma::vec Pi_samps(Npost);
    int idx = 0;
-   
+
    // progress bar
    Rcpp::Function txtpb("txtProgressBar"), setpb("setTxtProgressBar");
    SEXP pb = verbose ? txtpb(Rcpp::_["style"]=3) : R_NilValue;
-   
+
    for(int i=1;i<=nrun;++i){
       // 1. likelihood updates
       b    = b_lin(lambda, ps, K, X);
       lambda = lam_lin(b, theta, ps, K, X);
       ps     = sig_lin(lambda, b, K, X, as, bs);
-      
+
       // 2. Three-level TPB prior updates with sparse/dense mixture
       z     = sample_z(lambda, delta, omega, pi, a);
       pi    = sample_pi(z);
       theta = sample_theta(lambda, delta, omega, z, a);
-      delta = sample_delta(theta, omega, b_hyp);
-      omega   = sample_omega(delta, rho, c);
-      rho   = sample_rho(omega, d, eta_h);
-      eta_h = sample_eta(rho, e, gamma);
-      gamma = sample_gamma(eta_h, f, nu);
-      
+      delta = sample_delta(delta, theta, omega, z, a, b_hyp);
+      omega   = sample_omega(delta, lambda, rho, z, b_hyp, c);
+      // Dense factors: redraw delta from its prior given the new omega, and
+      // set theta = omega so the next loadings update uses the current value
+      for(int k=0; k<K; ++k) {
+         if (z(k) == 1) continue;
+         for(int p=0; p<P; ++p)
+            delta(p,k) = R::rgamma(b_hyp, 1.0/omega(k));
+         theta.col(k).fill(omega(k));
+      }
+      rho   = sample_rho(omega, c, d, eta_h);
+      eta_h = sample_eta(rho, d, e, gamma);
+      gamma = sample_gamma(eta_h, e, f, nu);
+
       // 3. Adaptive block
       if (adapt) {
          double prob = 1.0 / exp(b0 + b1 * i);
@@ -245,7 +285,7 @@ Rcpp::List linearBASS_cpp(const arma::mat& X,
             arma::vec lind = arma::conv_to<arma::vec>::from(arma::sum(arma::abs(lambda) < eps, 0).t()) / P;
             arma::uvec redundant_cols = arma::find(lind >= prop);
             int num = redundant_cols.n_elem;
-            
+
             if ((i > 20) && (num == 0) && arma::all(lind < 0.995) && (K < K_max)) { // Grow
                K++;
                lambda.insert_cols(K-1, arma::randn<arma::vec>(P));
@@ -268,7 +308,7 @@ Rcpp::List linearBASS_cpp(const arma::mat& X,
             }
          }
       }
-      
+
       // 4. Store
       if(i>burn && ((i-burn)%thin)==0){
          Lambda_samps.slice(idx).cols(0, K-1) = lambda;
@@ -282,9 +322,9 @@ Rcpp::List linearBASS_cpp(const arma::mat& X,
       if(verbose && pb!=R_NilValue && i%(nrun/100)==0)
          setpb(pb, double(i)/double(nrun));
    }
-   
+
    if(verbose) Rcpp::Function("close")(pb);
-   
+
    arma::mat Lambda_hat = arma::mean(Lambda_samps, 2);
    return Rcpp::List::create(
       Rcpp::Named("Lambda_samps") = Lambda_samps,
