@@ -17,49 +17,102 @@ run_rcpp_model(
   adapt = FALSE,
   loading_threshold = 0,
   verbose = TRUE,
-  save_rds = TRUE,
+  save_rds = FALSE,
   keep_fit = TRUE,
   keep_posterior = TRUE,
-  keep_Lambda_hat = TRUE
+  keep_Lambda_hat = TRUE,
+  keep_scores = TRUE
 )
 }
 \arguments{
-\item{method}{Character. Model method: one of \code{"mgps"}, \code{"ssl"}, \code{"hs"}, \code{"bass"}, \code{"dl"}, \code{"mnl"}.}
+\item{method}{Character. Model method: one of \code{"mgps"}, \code{"ssl"},
+\code{"hs"}, \code{"bass"}, \code{"dl"}, \code{"mnl"}.}
 
-\item{dat}{Numeric matrix or data.frame. The data matrix to model (already loaded in R; not a file path).}
+\item{dat}{Numeric matrix or data frame with only numeric columns
+(observations in rows, variables in columns). Missing values are not
+allowed. Data are used as supplied: they are not centered or scaled.}
 
-\item{output_subdir}{Character. Subdirectory for saving results (optional).}
+\item{output_subdir}{Character. Directory for the RDS file when
+\code{save_rds = TRUE} (default: working directory).}
 
-\item{chains}{Integer. Number of chains to run (default: 4).}
+\item{chains}{Integer. Number of chains, run one after another (default: 4).}
 
-\item{nrun}{Integer. Total MCMC iterations (default: 16000).}
+\item{nrun}{Integer. Total MCMC iterations per chain (default: 16000).}
 
-\item{burn}{Integer. Burn-in iterations per chain (default: 8000).}
+\item{burn}{Integer. Burn-in iterations per chain; must be less than
+\code{nrun} (default: 8000).}
 
-\item{prop}{Numeric. Proposal parameter for sampler.}
+\item{prop}{Numeric. Proportion threshold used by the factor-adaptation step.}
 
-\item{eps}{Numeric. Tolerance parameter.}
+\item{eps}{Numeric. Loading magnitude threshold used by the adaptation step.}
 
-\item{k0}{Integer. Number of factors (0 for auto).}
+\item{k0}{Integer. Number of factors; \code{0} uses
+\code{floor(3 * log(P))}. Must not exceed the number of variables.}
 
 \item{adapt}{Logical. Whether to adapt the number of factors (default: FALSE).}
 
-\item{loading_threshold}{Numeric. Post-processing step. First, any individual loading in the posterior mean matrix with an absolute value below this threshold is set to 0. Second, any factor (column) that is now entirely zero is removed from the final output. Set to 0 to disable (default is 0).}
+\item{loading_threshold}{Numeric. Post-processing applied to
+\code{Lambda_hat} only: loadings with absolute value below the threshold
+are set to 0 in each chain's \code{Lambda_hat}, and factors that are zero
+in every chain are removed from \code{Lambda_hat} and from the stored
+draws. \code{Omega_hat} is computed before this step. 0 disables it
+(default).}
 
 \item{verbose}{Logical. Print progress messages.}
 
-\item{save_rds}{Logical. Save fit object as RDS file.}
+\item{save_rds}{Logical. Save the result as an RDS file (default: FALSE).}
 
-\item{keep_fit}{Logical. Return full fit list.}
+\item{keep_fit}{Logical. Return the raw per-chain sampler output in
+\code{$fit}.}
 
-\item{keep_posterior}{Logical. Return posterior draws.}
+\item{keep_posterior}{Logical. Return the pooled draws in \code{$posterior}.}
 
-\item{keep_Lambda_hat}{Logical. Return posterior mean of loadings.}
+\item{keep_Lambda_hat}{Logical. Return the per-chain posterior means of the
+loadings in \code{$Lambda_hat}.}
+
+\item{keep_scores}{Logical. Keep the factor-score draws (\code{b}). Set to
+\code{FALSE} to save memory when only \eqn{\Lambda} and \eqn{\Sigma} are
+needed; \code{$posterior$b} is then \code{NULL} (default: TRUE).}
 }
 \value{
-A list containing (optionally) \code{$fit} (all chains), \code{$posterior} (draws), \code{$Lambda_hat} (posterior mean).
+A list with elements
+\describe{
+\item{\code{posterior}}{(if \code{keep_posterior}) draws pooled over
+chains: \code{Lambda} (P x K x draws), \code{b} (n x K x draws),
+\code{Sigma} (P x draws, residual variances) and \code{K_samps}. Chain
+\code{c} occupies draws \code{((c-1)*S + 1):(c*S)}, where \code{S} is
+the number of retained draws per chain.}
+\item{\code{Omega_hat}}{P x P elementwise posterior mean of
+\eqn{\Lambda\Lambda^t + \mathrm{diag}(\Sigma)} over all pooled draws.
+This is invariant to rotations and sign changes of \eqn{\Lambda}, so it
+is comparable across chains and methods.}
+\item{\code{Lambda_hat}}{(if \code{keep_Lambda_hat}) posterior mean of the
+loadings computed separately for each chain: a P x K matrix when
+\code{chains = 1}, and a P x K x chains array otherwise. These means
+are \strong{not} rotation- or sign-aligned: \eqn{\Lambda} is identified
+only up to an orthogonal rotation, so different chains (and draws
+within a chain, for K > 1) can explore differently rotated solutions,
+and averaging over them is not meaningful. Align them before comparing
+them, or use \code{Omega_hat}.}
+\item{\code{seeds}}{integer vector of the chain seeds.}
+\item{\code{time_sec}}{numeric vector of sampler wall-clock seconds per
+chain (the C++ sampler call only).}
+\item{\code{chains}, \code{method}}{the number of chains and the method.}
+\item{\code{fit}}{(if \code{keep_fit}) the raw per-chain sampler output.}
+}
 }
 \description{
-Wrapper to compile and run Bayesian factor model samplers implemented in C++ via Rcpp.
-Selects the appropriate sampler, loads and processes the data, and manages multiple chains.
+Runs one of the factorverse Gibbs samplers (implemented in C++ via
+RcppArmadillo) for one or more chains and assembles the posterior draws.
 }
+\section{Random numbers}{
+
+One integer seed per chain is drawn from the caller's RNG stream with
+\code{sample.int(.Machine$integer.max, chains)}; chain \code{i} then runs
+after \code{set.seed(seeds[i])}. All sampler randomness goes through R's
+RNG, so \code{set.seed(s); fit_bfm(...)} is reproducible. On exit the
+caller's \code{.Random.seed} is restored to its state just after the chain
+seeds were drawn: a fit advances the caller's stream by exactly those
+\code{chains} draws, independently of how long the chains run.
+}
+

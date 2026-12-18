@@ -1,0 +1,12 @@
+## factorverse build flags (since 0.2.0). Recorded in RUNNING.md.
+##
+## * LAPACK/BLAS from R: the samplers call chol(), inv() and inv_sympd(), so
+##   link R's LAPACK and BLAS as RcppArmadillo recommends.
+## * No OpenMP. No sampler uses OpenMP. On macOS, RcppArmadillo switches on
+##   Armadillo's internal OpenMP (multithreaded element-wise operations above
+##   320 elements) whenever -fopenmp is on the compiler line, e.g. from a
+##   personal ~/.R/Makevars. These defines keep Armadillo single-threaded
+##   regardless of such user flags.
+## * Optimization level: R's default for the platform (-O2); nothing extra.
+PKG_CPPFLAGS = -DARMA_DONT_USE_OPENMP -DRCPPARMADILLO_MACOS_DISABLE_OPENMP
+PKG_LIBS = $(LAPACK_LIBS) $(BLAS_LIBS) $(FLIBS)

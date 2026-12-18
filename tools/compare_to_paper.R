@@ -4,11 +4,15 @@
 #
 # Reads the LaTeX source of the paper, extracts every numeric cell of
 # Tables 6-17, and compares it with the corresponding cell in
-# results/tables/*.tex as produced by run_all.R.
+# a tables directory as produced by run_all.R (default results/v0.2.0/tables).
 #
 # Usage
-#   Rscript run_all.R                      # generate results/tables/ first
-#   Rscript tools/compare_to_paper.R [main.tex]
+#   Rscript run_all.R                      # generate the tables first
+#   Rscript tools/compare_to_paper.R [main.tex] [tables_dir]
+#
+#   tables_dir defaults to results/v0.2.0/tables. For the published v0.1.0
+#   tables use results/tables_v0.1.0 (from
+#   Rscript run_all.R --results-dir paper_simulations/tutorial_sims).
 #
 # Exit status is 0 whenever the comparison completes; it is not a pass/fail
 # gate, because a small number of cells are expected to differ in the final
@@ -48,9 +52,9 @@ tex_path <- if (length(args)) args[1] else {
    cand[1]
 }
 
-tab_dir <- file.path(repo_root, "results", "tables")
+tab_dir <- if (length(args) >= 2) args[2] else file.path(repo_root, "results", "v0.2.0", "tables")
 if (!dir.exists(tab_dir)) {
-   stop("results/tables/ not found. Run `Rscript run_all.R` first.", call. = FALSE)
+   stop(tab_dir, " not found. Run `Rscript run_all.R` first.", call. = FALSE)
 }
 
 cat(sprintf("Manuscript : %s\n", tex_path))

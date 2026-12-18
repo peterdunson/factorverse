@@ -33,8 +33,7 @@ sim_run(
 
 \item{B}{Number of replicate datasets per parameter set. Default \code{1}.}
 
-\item{methods}{Character vector of factorverse methods to fit, e.g.
-\code{c("mgps", "ssl", "dl", "hs", "bass", "mnl")}.}
+\item{methods}{Character vector of factorverse methods to fit.}
 
 \item{lambdas, sigma_equal, sigma_unequal}{Passed to \code{\link{sim_params}}.}
 
@@ -43,39 +42,34 @@ uses seed \code{base_seed + p_idx * B + b}. Default \code{42}.}
 
 \item{nrun, burn}{Passed to \code{\link{sim_fit}}.}
 
-\item{record_time}{Logical; whether to record wall-clock fit time. Default
-\code{TRUE}. See \code{\link{sim_fit}}.}
+\item{record_time}{Ignored since 0.2.0 (sampler time is always recorded).}
 
 \item{ess_reps}{Number of replicates per parameter set on which to compute
-ESS (the first \code{ess_reps} of each set). Set to \code{0} to disable
-ESS entirely (faster; \code{ess_mean}/\code{ess_per_sec} will be
-\code{NA} throughout). Default \code{20}.}
+ESS (the first \code{ess_reps} of each set). \code{0} disables ESS.
+Default \code{20}.}
 
-\item{ess_subsample, streaming, streaming_threshold}{Passed to
-\code{\link{sim_fit}}.}
+\item{ess_subsample}{Passed to \code{\link{sim_fit}}.}
+
+\item{streaming, streaming_threshold}{Ignored since 0.2.0.}
 
 \item{out_dir}{Optional directory. If supplied, saves
 \code{sim_<method>_<K>_<P>.rds} after each method completes.}
 
-\item{verbose}{Logical; print per-set and per-method progress. Default
-\code{TRUE}.}
+\item{verbose}{Logical; print per-set and per-method progress.}
 
 \item{print_every}{Print a progress line every \code{print_every}
-replicates within a parameter set (e.g. \code{"rep 10/200 [0.16s]"}).
-Set to \code{0} to disable per-replicate printing and only print
-per-set/per-method progress. Default \code{0}.}
+replicates within a parameter set. \code{0} disables it. Default \code{0}.}
 }
 \value{
-A data frame with one row per (parameter set, replicate, method),
-containing MSE/bias metrics, coverage metrics, and timing/ESS metrics.
+A data frame with one row per (parameter set, replicate, method).
 }
 \description{
 Builds the parameter sets, generates \code{B} datasets per set, fits every
-method in \code{methods} to every dataset, and returns per-replicate
-recovery, coverage, and efficiency metrics. Reproduces any scenario from
-the tutorial paper by setting \code{K}, \code{P}, \code{N}, and \code{B};
-e.g. \code{sim_run(P = 200, K = 10, N = 200, B = 100, methods = ...)}
-reproduces the high-dimensional scenario. If \code{out_dir} is supplied,
-one \code{.rds} file per method is saved as it completes, so partial
-progress survives an interruption.
+method in \code{methods} to every dataset with \code{\link{sim_replicate}},
+and returns per-replicate recovery, coverage, and efficiency metrics.
+Reproduces any scenario from the tutorial paper by setting \code{K},
+\code{P}, \code{N}, and \code{B}. If \code{out_dir} is supplied, one
+\code{.rds} file per method is saved as it completes. (The paper's own
+rerun pipeline, with per-replicate checkpointing and parallel workers, is
+\code{run_all.R} in the source repository.)
 }

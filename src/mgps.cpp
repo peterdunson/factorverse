@@ -1,6 +1,7 @@
 // [[Rcpp::depends(RcppArmadillo)]]
 // [[Rcpp::plugins(cpp11)]]
 #include <RcppArmadillo.h>
+#include "factorverse_rng.h"
 using namespace arma;
 
 // ---- MGPS prior initialization (for startup only) ----
@@ -169,6 +170,9 @@ Rcpp::List linearMGPS_cpp(const arma::mat& X,
    // K settings: K_max for storage, K for current number of factors
    int K_max = P;
    int K = (k0 > 0) ? k0 : std::min(K_max, (int)std::floor(std::log(P) * 3.0));
+   // Draw storage: K_max columns only when K can grow (adapt); otherwise
+   // exactly K, which avoids allocating P x P x Npost cubes at fixed K
+   const int K_store = adapt ? K_max : K;
    if (adapt && k0 > 0) K = k0;
    
    // Annealing parameters for adaptation probability
@@ -182,17 +186,17 @@ Rcpp::List linearMGPS_cpp(const arma::mat& X,
    double ad2=3.1, bd2=1.0;   // δₖ>1
    
    // init (sample from priors to start)
-   arma::vec ps     = randg<arma::vec>(P, distr_param(as,1.0/bs));
+   arma::vec ps     = fv_rgamma_vec(P, as, 1.0/bs);
    arma::mat lambda = arma::ones<arma::mat>(P,K);
    arma::mat b    = randn<arma::mat>(n,K);
-   arma::mat psipk  = randg<arma::mat>(P,K, distr_param(df/2.0, 2.0/df));
+   arma::mat psipk  = fv_rgamma_mat(P, K, df/2.0, 2.0/df);
    arma::vec delta  = del_mg(K, ad1, bd1, ad2, bd2);
    arma::vec tauk   = cumprod(delta);
    arma::mat Plam   = plm_mg(psipk, tauk);
    
    // storage
-   arma::cube Lambda_samps(P, K_max, Npost, arma::fill::zeros);
-   arma::cube b_samps(n, K_max, Npost, arma::fill::zeros);
+   arma::cube Lambda_samps(P, K_store, Npost, arma::fill::zeros);
+   arma::cube b_samps(n, K_store, Npost, arma::fill::zeros);
    arma::mat Sigma_samps(P, Npost);
    arma::vec K_samps(Npost);
    int idx = 0;
@@ -225,7 +229,7 @@ Rcpp::List linearMGPS_cpp(const arma::mat& X,
                K++;
                lambda.insert_cols(K-1, arma::zeros<arma::vec>(P));
                b.insert_cols(K-1, arma::randn<arma::vec>(n));
-               psipk.insert_cols(K-1, arma::randg<arma::vec>(P, distr_param(df/2.0, 2.0/df)));
+               psipk.insert_cols(K-1, fv_rgamma_vec(P, df/2.0, 2.0/df));
                delta.insert_rows(K-1, 1);
                delta(K-1) = R::rgamma(ad2, 1.0/bd2);
             } else if (num > 0) { // Prune

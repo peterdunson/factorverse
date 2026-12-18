@@ -101,7 +101,7 @@ analyze_factor_fits <- function(Y,
          for (i in seq_along(fits)) {
             fit   <- fits[[i]]
             label <- fit_labels[i]
-            L     <- as.matrix(fit$Lambda_hat)
+            L     <- loadings_point_estimate(fit)
             L     <- apply(L, 2, function(x) {
                col_norm <- sqrt(sum(x^2))
                if (col_norm == 0) x else x / col_norm
@@ -153,7 +153,7 @@ analyze_factor_fits <- function(Y,
          for (i in seq_along(fits)) {
             fit   <- fits[[i]]
             label <- fit_labels[i]
-            L     <- as.matrix(fit$Lambda_hat)
+            L     <- loadings_point_estimate(fit)
             L     <- apply(L, 2, function(x) {
                col_norm <- sqrt(sum(x^2))
                if (col_norm == 0) x else x / col_norm
@@ -233,7 +233,7 @@ score_correlation <- function(Y, fit, label = "Model") {
    Y_mat  <- as.matrix(Y)
 
    # Get loadings matrix (Lambda)
-   L <- as.matrix(fit$Lambda_hat)
+   L <- loadings_point_estimate(fit)
    L_norm <- apply(L, 2, function(x) {
       col_norm <- sqrt(sum(x^2))
       if (col_norm == 0) {
@@ -424,89 +424,6 @@ residuals_by_sample <- function(Y, fit, n_perm){
 }
 
 
-#' @title Summarize Convergence Diagnostics for Bayesian Factor Model
-#' @description
-#' Computes Rhat, bulk/tail effective sample sizes for main model quantities.
-#' @param fit Fitted model object (with $fit and $posterior elements).
-#' @return Data frame summarizing convergence metrics.
-#' @export
-bfm_convergence <- function(fit){
-   chains <- fit$fit
-   n_chains <- length(chains)
-   n_samp <- dim(chains[[1]]$Sigma_samps)[2]
-   
-   lin_preds <- map(1:n_chains, function(c){
-      output <- map(1:n_samp, function(s){
-         return(chains[[c]]$Eta_samps[,,s] %*% t(chains[[c]]$Lambda_samps[,,s]))
-      }) %>% abind(along = 3)
-      return(output)
-   }) %>% abind(along = 4)
-   
-   sigmas <- map(1:n_chains, function(c){
-      output <- map(1:n_samp, function(s){
-         return(chains[[c]]$Sigma_samps[,s])
-      }) %>% abind(along = 2)
-   }) %>% abind(along = 3)
-   
-   covar <- map(1:n_chains, function(c){
-      output <- map(1:n_samp, function(s){
-         L = chains[[c]]$Lambda_samps[,,s]
-         return(L %*% t(L))
-      }) %>% abind(along = 3)
-   }) %>% abind(along = 4)
-   
-   N <- dim(lin_preds)[1]
-   M <- dim(lin_preds)[2]
-   
-   rhats_lp <- matrix(NA, nrow = N, ncol = M)
-   bess_lp <- matrix(NA, nrow = N, ncol = M)
-   tess_lp <- matrix(NA, nrow = N, ncol = M)
-   
-   rhats_sig <- rep(NA, M)
-   bess_sig <- rep(NA, M)
-   tess_sig <- rep(NA, M)
-   
-   rhats_cov <- matrix(NA, nrow = M, ncol = M)
-   bess_cov <- matrix(NA, nrow = M, ncol = M)
-   tess_cov <- matrix(NA, nrow = M, ncol = M)
-   
-   for(m in 1:M){
-      rhats_sig[m] <- Rhat(sigmas[m,,])
-      bess_sig[m] <- ess_bulk(sigmas[m,,])
-      tess_sig[m] <- ess_tail(sigmas[m,,])
-      for(n in 1:N){
-         rhats_lp[n,m] <- Rhat(lin_preds[n,m,,])
-         bess_lp[n,m] <- ess_bulk(lin_preds[n,m,,])
-         tess_lp[n,m] <- ess_tail(lin_preds[n,m,,])
-      }
-      for(mp in 1:M){
-         rhats_cov[m, mp] <- Rhat(covar[m,mp,,])
-         bess_cov[m, mp] <- ess_bulk(covar[m,mp,,])
-         tess_cov[m, mp] <- ess_tail(covar[m,mp,,])
-      }
-   }
-   
-   lp_meas <- data.frame(Summary = c(rep("Median", 3), c("Max", "Min", "Min")),
-                         Measure = rep(c("Rhat", "Bulk ESS", "Tail ESS"), 2), 
-                         Value = c(median(rhats_lp), median(bess_lp), median(tess_lp), 
-                                   max(rhats_lp), min(bess_lp), min(tess_lp)))
-   
-   sig_meas <- data.frame(Summary = c(rep("Median", 3), c("Max", "Min", "Min")),
-                          Measure = rep(c("Rhat", "Bulk ESS", "Tail ESS"), 2), 
-                          Value = c(median(rhats_sig), median(bess_sig), median(tess_sig), 
-                                    max(rhats_sig), min(bess_sig), min(tess_sig)))
-   
-   cov_meas <- data.frame(Summary = c(rep("Median", 3), c("Max", "Min", "Min")),
-                          Measure = rep(c("Rhat", "Bulk ESS", "Tail ESS"), 2), 
-                          Value = c(median(rhats_cov), median(bess_cov), median(tess_cov), 
-                                    max(rhats_cov), min(bess_cov), min(tess_cov)))
-   
-   return(rbind(lp_meas %>% mutate(Quantity = "Linear Predictor"), 
-                sig_meas %>% mutate(Quantity = "Sigma"), 
-                cov_meas %>% mutate(Quantity = "Covariance")))
-}
-
-
 #' @title Summarize Posterior Sparsity and Covariance Error
 #' @description
 #' Computes elementwise sparsity of Lambda, and diagonal/off-diagonal covariance error for posterior draws.
@@ -611,7 +528,7 @@ summarize_fit_diagnostics <- function(data_matrix,
    # 2) loop over each fit
    stats_list <- lapply(names(fits), function(fit_name) {
       fit      <- fits[[fit_name]]
-      Lmat     <- as.matrix(fit$Lambda_hat)
+      Lmat     <- loadings_point_estimate(fit)
       # normalize each loading vector
       Lnorm    <- apply(Lmat, 2, function(col) col / sqrt(sum(col^2)))
       # factor scores:  η = Y L (LᵀL)⁻¹
@@ -692,24 +609,17 @@ build_null_correlations <- function(data_matrix, n_perm = 1000) {
 #' @keywords internal
 # Reconstruct an estimated Omega from a single fit.
 #  method = "posterior_mean": average Lambda Lambda' + diag(Sigma) over draws
-#  method = "plugin":         Lambda_hat Lambda_hat' + diag(mean Sigma)
+#  method = "plugin":         Lambda_hat Lambda_hat' + diag(mean Sigma), using
+#                             chain 1's Lambda_hat (see loadings_point_estimate)
 reconstruct_omega <- function(fit, method = c("posterior_mean", "plugin")) {
    method <- match.arg(method)
    if (method == "plugin") {
-      L <- as.matrix(fit$Lambda_hat)
+      L <- loadings_point_estimate(fit)
       Sig <- rowMeans(fit$posterior$Sigma)
       return(tcrossprod(L) + diag(Sig))
    }
-   Lambda_draws <- fit$posterior$Lambda      # P x K x ndraws
-   Sigma_draws  <- fit$posterior$Sigma       # P x ndraws
-   P      <- dim(Lambda_draws)[1]
-   ndraws <- dim(Lambda_draws)[3]
-   Omega_sum <- matrix(0, P, P)
-   for (d in seq_len(ndraws)) {
-      Ld <- matrix(Lambda_draws[, , d], nrow = P)
-      Omega_sum <- Omega_sum + tcrossprod(Ld) + diag(Sigma_draws[, d])
-   }
-   Omega_sum / ndraws
+   if (!is.null(fit$Omega_hat)) return(fit$Omega_hat)
+   omega_posterior_mean(fit$posterior$Lambda, fit$posterior$Sigma)
 }
 
 #' @keywords internal
@@ -804,3 +714,22 @@ omega_coverage <- function(fits, Omega_true, level = 0.95) {
 
 
 
+
+
+#' @keywords internal
+# Loadings point estimate used by the diagnostic plots: the posterior-mean
+# loadings of one chain. Lambda_hat is per chain (P x K, or P x K x chains);
+# chains are not rotation-aligned, so they are never averaged here.
+loadings_point_estimate <- function(fit, chain = 1L) {
+   L <- fit$Lambda_hat
+   if (is.null(L)) stop("fit has no $Lambda_hat; refit with keep_Lambda_hat = TRUE.",
+                        call. = FALSE)
+   if (length(dim(L)) == 3L) {
+      if (dim(L)[3] > 1L && chain == 1L)
+         message("Using the loadings of chain 1 of ", dim(L)[3],
+                 " (per-chain Lambda_hat is not rotation-aligned across chains).")
+      L <- L[, , chain]
+      L <- matrix(L, nrow = dim(fit$Lambda_hat)[1])
+   }
+   as.matrix(L)
+}

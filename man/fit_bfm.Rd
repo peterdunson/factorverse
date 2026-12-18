@@ -10,7 +10,8 @@ fit_bfm(method, dat, k0, ...)
 \item{method}{Prior to use: one of \code{"mgps"}, \code{"ssl"}, \code{"dl"},
 \code{"hs"}, \code{"bass"}, \code{"mnl"}.}
 
-\item{dat}{An n x P data matrix (rows are observations, columns variables).}
+\item{dat}{An n x P numeric data matrix (rows are observations, columns
+variables), without missing values. Data are not standardized.}
 
 \item{k0}{Number of factors to fit.}
 
@@ -19,10 +20,21 @@ fit_bfm(method, dat, k0, ...)
 \code{verbose}).}
 }
 \value{
-A fitted model object; see \code{\link{run_rcpp_model}}.
+A fitted model object; see \code{\link{run_rcpp_model}}. In
+particular \code{$Omega_hat} is the rotation-invariant posterior mean of
+the marginal covariance, and \code{$Lambda_hat} holds per-chain loading
+means that are not rotation- or sign-aligned.
 }
 \description{
 Fits a Bayesian factor model with the chosen loading or score prior. A
 convenient front end to \code{\link{run_rcpp_model}}; the two are
 interchangeable and take the same arguments.
+}
+\examples{
+set.seed(1)
+ps  <- sim_params(P = 5, K = 1)
+dat <- sim_data(ps[[1]], N = 100, seed = 1)
+fit <- fit_bfm("mgps", dat, k0 = 1, chains = 1, nrun = 200, burn = 100,
+               verbose = FALSE)
+round(fit$Omega_hat, 2)
 }

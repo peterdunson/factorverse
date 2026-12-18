@@ -1,6 +1,7 @@
 // [[Rcpp::depends(RcppArmadillo)]]
 // [[Rcpp::plugins(cpp11)]]
 #include <RcppArmadillo.h>
+#include "factorverse_rng.h"
 using namespace arma;
 
 // ---- Generalized inverse Gaussian sampler ----
@@ -223,6 +224,9 @@ Rcpp::List linearDL_cpp(const arma::mat& X,
    // K settings
    int K_max = P;
    int K = (k0 > 0) ? k0 : std::min(K_max, (int)std::floor(std::log(P) * 3.0));
+   // Draw storage: K_max columns only when K can grow (adapt); otherwise
+   // exactly K, which avoids allocating P x P x Npost cubes at fixed K
+   const int K_store = adapt ? K_max : K;
    if (adapt && k0 > 0) K = k0;
    
    // Annealing parameters for adaptation probability
@@ -234,7 +238,7 @@ Rcpp::List linearDL_cpp(const arma::mat& X,
    double a=1.0/P;  // DL prior concentration parameter
    
    // init
-   arma::vec ps = randg<arma::vec>(P, distr_param(as,1.0/bs));
+   arma::vec ps = fv_rgamma_vec(P, as, 1.0/bs);
    arma::mat lambda = arma::ones<arma::mat>(P,K);
    arma::mat b = randn<arma::mat>(n,K);
    arma::mat phi = arma::ones<arma::mat>(P,K) / double(K);
@@ -247,8 +251,8 @@ Rcpp::List linearDL_cpp(const arma::mat& X,
    Plam.transform([](double v){ return std::isfinite(v) ? v : 1e10; });
    
    // storage
-   arma::cube Lambda_samps(P, K_max, Npost, arma::fill::zeros);
-   arma::cube b_samps(n, K_max, Npost, arma::fill::zeros);
+   arma::cube Lambda_samps(P, K_store, Npost, arma::fill::zeros);
+   arma::cube b_samps(n, K_store, Npost, arma::fill::zeros);
    arma::mat Sigma_samps(P, Npost);
    arma::vec K_samps(Npost);
    int idx = 0;

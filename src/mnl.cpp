@@ -1,6 +1,7 @@
 // [[Rcpp::depends(RcppArmadillo)]]
 // [[Rcpp::plugins(cpp11)]]
 #include <RcppArmadillo.h>
+#include "factorverse_rng.h"
 using namespace arma;
 
 // ============================================================================
@@ -15,7 +16,9 @@ using namespace arma;
 //   - psi = 1/(3*theta), deterministic per factor (NOT sampled)
 //   - theta: MH step with Beta(a_theta=1 + n_k, b_theta=5 + n - n_k) proposal
 //   - Z initialized to ALL ONES, b to ZERO, psi to ONE (reference init)
-//   - Lambda_hat / b_hat summarized by the MEDIAN over draws (reference)
+//   - Per-chain Lambda_hat is the posterior MEAN over stored draws, as in the
+//     other five samplers. (The reference's posterior-median summaries of
+//     Lambda and b were removed in 0.2.0: the R wrapper never used them.)
 // ============================================================================
 
 // ---- pos_eta target (reference func_lib.R):  log pi(x) = -a*(x + d/a)^2 + log(x^2)
@@ -94,6 +97,8 @@ Rcpp::List linearMNL_cpp(const arma::mat& X,
    
    int K_max = P;
    int K = (k0 > 0) ? k0 : std::min(K_max, (int)std::floor(std::log((double)P) * 3.0));
+   // Draw storage holds exactly K columns (MNL does not adapt K)
+   const int K_store = K;
    
    // --- hyperparameters (reference values) ---
    double a_sigma = 1.0, b_sigma = 0.3;
@@ -124,8 +129,8 @@ Rcpp::List linearMNL_cpp(const arma::mat& X,
    arma::vec  psi = arma::ones<arma::vec>(K);   // reference init
 
    // --- storage ---
-   arma::cube Lambda_samps(P, K_max, Npost, arma::fill::zeros);
-   arma::cube b_samps(n, K_max, Npost, arma::fill::zeros);
+   arma::cube Lambda_samps(P, K_store, Npost, arma::fill::zeros);
+   arma::cube b_samps(n, K_store, Npost, arma::fill::zeros);
    arma::mat  Sigma_samps(P, Npost);
    arma::vec  K_samps(Npost);
    arma::vec  theta_accept(K, arma::fill::zeros);   // post-burn-in MH acceptances
@@ -232,23 +237,14 @@ Rcpp::List linearMNL_cpp(const arma::mat& X,
       }
    }
    
-   // --- posterior summaries: MEDIAN over draws (reference) ---
-   arma::mat Lambda_hat(P, K_max, arma::fill::zeros);
-   arma::mat b_hat(n, K_max, arma::fill::zeros);
-   for (int j = 0; j < P; ++j)
-      for (int k = 0; k < K; ++k)
-         Lambda_hat(j,k) = arma::median(arma::vec(Lambda_samps.tube(j,k)));
-   for (int i = 0; i < n; ++i)
-      for (int k = 0; k < K; ++k)
-         b_hat(i,k) = arma::median(arma::vec(b_samps.tube(i,k)));
-   
+   arma::mat Lambda_hat = arma::mean(Lambda_samps, 2);
+
    return Rcpp::List::create(
       Rcpp::Named("Lambda_samps") = Lambda_samps,
       Rcpp::Named("b_samps")      = b_samps,
       Rcpp::Named("Sigma_samps")  = Sigma_samps,
       Rcpp::Named("K_samps")      = K_samps,
       Rcpp::Named("Lambda_hat")   = Lambda_hat,
-      Rcpp::Named("b_hat")        = b_hat,
       Rcpp::Named("theta_accept") = theta_accept / (double)(nrun - burn)
    );
 }

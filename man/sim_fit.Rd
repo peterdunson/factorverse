@@ -32,47 +32,44 @@ sim_fit(
 \item{nrun, burn}{Total Gibbs iterations and burn-in. Defaults
 \code{16000}/\code{8000} match the paper.}
 
-\item{compute_time}{Logical; whether to record wall-clock sampling time.
-Default \code{TRUE}. This is nearly free (a single \code{system.time}
-call), so there is little reason to disable it, but the toggle is
-provided for API symmetry with \code{compute_ess}. When \code{FALSE},
-\code{time_sec} is returned as \code{NA} and \code{ess_per_sec} cannot
-be computed even if \code{compute_ess = TRUE}.}
+\item{compute_time}{Logical; whether to report the sampler wall-clock time
+(the C++ sampler call only). Default \code{TRUE}. When \code{FALSE},
+\code{time_sec} and \code{ess_per_sec} are \code{NA}.}
 
 \item{compute_ess}{Logical; whether to compute ESS for this fit. Default
-\code{FALSE}, since ESS is more expensive than a plain fit (it requires
-looping over draws to reconstruct \eqn{\Omega}).}
+\code{FALSE}.}
 
 \item{ess_subsample}{Number of unique \eqn{\Omega} entries to subsample for
-ESS. \code{NULL} (default) uses all unique entries; supply a number
-(e.g. \code{500}) to subsample at high dimension.}
+ESS. \code{NULL} (default) uses all unique entries.}
 
-\item{streaming}{Logical or \code{NULL}. If \code{NULL} (default), the
-memory-light streaming path is used automatically when
-\code{P > streaming_threshold}.}
-
-\item{streaming_threshold}{\code{P} threshold above which streaming is
-used automatically. Default \code{50}.}
+\item{streaming, streaming_threshold}{Ignored since 0.2.0 (summaries are
+always computed row by row); kept for backward compatibility.}
 }
 \value{
-A list with \code{Lambda_hat}, \code{Sigma_hat}, \code{Omega_hat},
-\code{Omega_lo}, \code{Omega_hi}, \code{time_sec}, \code{ess_mean}, and
-\code{ess_per_sec}.
+A list with \code{Lambda_hat} (P x K posterior mean of the loadings
+from the single chain), \code{Sigma_hat}, \code{Omega_hat},
+\code{Omega_lo}, \code{Omega_hi}, \code{time_sec}, \code{ess_mean},
+\code{ess_per_sec}, and \code{chain_seed}.
 }
 \description{
-Fits \code{method} to \code{dat} via \code{\link[factorverse]{run_rcpp_model}},
-timing only the sampler call, then reconstructs posterior summaries for
-\eqn{\Omega = \Lambda\Lambda^t + \Sigma} (mean and equal-tailed credible
-interval) from the retained draws. Optionally computes the effective
-sample size (ESS) of the \eqn{\Omega} draws, averaged over its unique
-entries (or a random subsample of them at high dimension).
+Fits \code{method} to \code{dat} with a single chain via
+\code{\link[factorverse]{run_rcpp_model}} and summarizes the posterior of
+\eqn{\Omega = \Lambda\Lambda^t + \Sigma}: the posterior mean
+(\code{Omega_hat}, the elementwise mean over draws) and equal-tailed
+credible bounds for every entry. Optionally computes the effective sample
+size (ESS, \code{coda::effectiveSize}) of the \eqn{\Omega} draws, averaged
+over its unique entries or over a random subsample of them.
 }
 \details{
-At high dimension (\code{P} above \code{streaming_threshold}), draws are
-stored only for the unique upper-triangular entries of \eqn{\Omega} rather
-than the full \code{P x P x ndraws} array, substantially reducing peak
-memory. This "streaming" path produces identical metrics to the direct
-path; it exists only to make large-\code{P} runs feasible on memory
-constrained machines. Set \code{streaming} explicitly to override the
-automatic choice.
+The draws of \eqn{\Omega} are processed one row at a time, so the full
+\code{P x P x ndraws} array is never stored.
 }
+\section{Random numbers}{
+
+The chain seed is drawn from the current RNG stream by
+\code{run_rcpp_model} (see there). When \code{ess_subsample} is smaller than
+the number of unique entries, the subsample is then drawn with
+\code{sample.int}, after the fit. Both are therefore determined by the
+RNG state on entry (in the simulations, by the data seed).
+}
+
