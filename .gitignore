@@ -5,4 +5,11 @@
 src/*.o
 src/*.so
 src/*.dll
-results/
+
+# Results: ignored, except the v0.2.0 rerun (so its fits can be committed).
+results/*
+!results/v0.2.0/
+# Uncommitted Sep 2026 BASS re-runs, kept locally only (not published fits)
+results/archive_2026-09_bass_reruns/
+# Partial files from an interrupted atomic save
+*.rds.tmp*

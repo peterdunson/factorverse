@@ -1,6 +1,6 @@
 Package: factorverse
 Title: Tools for Bayesian Factor Analysis with Rcpp
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: 
     person("Peter", "Dunson", email = "peteradunsonn@gmail.com", role = c("aut", "cre"))
 Description: Provides Gibbs samplers for Bayesian factor models under a
@@ -10,7 +10,6 @@ Description: Provides Gibbs samplers for Bayesian factor models under a
     calibration, and sampling efficiency.
 License: MIT + file LICENSE
 Encoding: UTF-8
-LazyData: true
 Imports:
     Rcpp,
     moments,
@@ -21,15 +20,19 @@ Imports:
     pheatmap,
     purrr,
     coda,
-    stats
+    posterior,
+    stats,
+    utils
 Suggests:
     knitr,
     rmarkdown,
     ggplot2,
-    scales
+    scales,
+    testthat (>= 3.0.0)
 VignetteBuilder: knitr
 LinkingTo:
     Rcpp,
     RcppArmadillo
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
+Config/testthat/edition: 3

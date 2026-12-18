@@ -24,64 +24,43 @@ No other system libraries are required.
 
 ## Reproducing the paper
 
-This repository reproduces the simulation results and **Tables 6–17** of
-*Tutorial for Bayesian Factor Models*.
-
-### Setup
+This repository reproduces the simulation study (Tables 6–17) of
+*Tutorial for Bayesian Factor Models*. **Step-by-step instructions for a
+clean rerun are in [RUNNING.md](RUNNING.md).** In short:
 
 ```sh
 git clone https://github.com/peterdunson/factorverse.git
 cd factorverse
-
-Rscript -e 'install.packages("renv"); renv::restore()'   # pinned environment
-R CMD INSTALL .                                          # build factorverse
-```
-
-`renv.lock` pins all 61 packages against R 4.5.1. `renv::restore()` installs
-exactly those versions.
-
-### Running
-
-One entry point, two modes:
-
-```sh
-Rscript run_all.R          # rebuild Tables 6-17 from the saved fits  (~1 second)
-Rscript run_all.R --full   # re-run every simulation, then the tables (>34 hours)
+git checkout v0.2.0
+Rscript -e 'renv::restore()'                 # pinned environment (renv.lock, R 4.5.1)
+Rscript run_all.R --full --workers 4         # all simulations, resumable
+Rscript run_all.R --rhat --workers 4         # 4-chain R-hat check
+Rscript run_all.R                            # rebuild the tables from results/v0.2.0
 Rscript run_all.R --help
 ```
 
-**The default is the fast mode**, and it is the one to use for verification.
-It reads the fitted results committed under
-`paper_simulations/tutorial_sims/*/fits/` and rebuilds every table from them.
+New fits are written to `results/v0.2.0/`, one row per replicate, each
+recording the git commit, package and R versions, data seed, chain seed and
+sampler time. Runs are checkpointed per replicate and resume where they
+stopped; `--workers N` parallelizes over replicates without changing any
+result. Besides Tables 6–17 the table step writes paired MSE differences with
+Monte Carlo standard errors, replicate-level SDs of ESS and ESS/sec, and an
+R-hat summary.
 
-`--full` re-runs all four scenarios from scratch and **overwrites those saved
-fits**. The committed fits record about 34 hours of pure sampler time (0.3 h,
-0.9 h, 6.7 h and 26.1 h for `K=1,P=5`, `K=2,P=10`, `K=5,P=50` and
-`K=10,P=200`), so allow well over a day.
+### The published (v0.1.0) results
 
-Output lands in `results/`:
-
-| Path | Contents |
-|---|---|
-| `results/tables/tableNN_<kind>_<scenario>.tex` | LaTeX matching the manuscript |
-| `results/tables/tableNN_<kind>_<scenario>.csv` | full precision, for diffing |
-| `results/session_info.txt` | R and package versions, and the mode used |
-
-### Checking the output against the manuscript
+The tables in the first submission were built from fits made in June 2026,
+before the BASS, MNL and DL sampler fixes listed in [NEWS.md](NEWS.md). Those
+fits are kept unchanged under `paper_simulations/tutorial_sims/*/fits/` (tag
+`v0.1.0-june-fits`), and their tables can still be rebuilt:
 
 ```sh
-Rscript tools/compare_to_paper.R path/to/main.tex
+Rscript run_all.R --results-dir paper_simulations/tutorial_sims   # -> results/tables_v0.1.0/
 ```
-
-This extracts every numeric cell of Tables 6–17 from the LaTeX source and
-compares it with the regenerated tables, classifying each difference. On the
-original machine, **689 of the 708 cells in the deterministic tables (97.3%)
-are character-identical to the manuscript**, and no cell differs in value
-beyond the final printed digit.
 
 ### Seeds
 
-Every dataset is drawn from a seed fixed by its position in the design:
+Every dataset is drawn after
 
 ```r
 set.seed(base_seed + p_idx * B + b)
@@ -89,27 +68,21 @@ set.seed(base_seed + p_idx * B + b)
 
 with `base_seed = 42`, `p_idx` the parameter set (1–4), `B` the replicate count
 for the scenario (200, or 100 for `K=10,P=200`), and `b` the replicate index.
-The seed depends only on the design and not on execution order, so replicates
-reproduce individually and in any order. `factanal_sim.R` uses the identical
-scheme, so the classical factor-analysis baseline sees exactly the same
-datasets as the Bayesian methods.
+The chain seed is then drawn from the RNG stream right after data generation.
+Both depend only on the design position, not on execution order or the number
+of workers. The `factanal` baseline uses the same datasets.
 
 ### What will and will not reproduce exactly
 
-**Deterministic given the seeds** — Tables 6, 7, 9, 10, 12, 13, 15 and 16
-(MSE and coverage). These should reproduce exactly on any machine.
+**MSE, coverage and ESS** are deterministic given the seeds on the recorded
+platform (see `results/v0.2.0/run_info.txt`). They may differ slightly across
+BLAS libraries, compilers, or CPU architectures: floating-point results of the
+linear algebra can differ in the last bits, and MCMC chains amplify such
+differences.
 
-**Hardware-dependent** — Tables 8, 11, 14 and 17. `Time (s)` is wall-clock and
-`ESS/sec` is derived from it, so both depend on CPU, memory bandwidth, BLAS
-implementation and machine load. Expect the same ordering of methods and the
-same order of magnitude, not the same digits. The `ESS` column itself is
-deterministic; only its per-second normalisation is not.
-
-**A note on rounding.** Nineteen cells in the manuscript carry a final digit
-one higher than a single rounding of the underlying value, because those
-tables were rounded twice while being typeset (0.02748 became 0.0275 and then
-0.028). The values are not in dispute — the `.csv` files carry full precision
-and are the authoritative artefact.
+**Time and ESS/sec** depend on the hardware and on machine load, including
+the number of parallel workers. Expect the same ordering of methods and the
+same order of magnitude, not the same digits.
 
 ---
 
@@ -177,9 +150,22 @@ observations, columns variables) and drop the truth-based evaluation in step
   of arguments (factor count, adaptation, post-processing thresholds, output
   options).
 
-The returned object contains the posterior draws in `$posterior` (the loadings
-`Lambda`, scores `b`, residual variances `Sigma`, and per-iteration factor
-count) and the posterior-mean loadings in `$Lambda_hat`.
+The returned object contains
+
+- `$posterior`: the draws pooled over chains (loadings `Lambda`, scores `b`,
+  residual variances `Sigma`, per-iteration factor count `K_samps`);
+- `$Omega_hat`: the elementwise posterior mean of
+  `Lambda Lambda^t + diag(Sigma)` over all draws. It is invariant to rotations
+  and sign flips of the loadings, so it is the estimate to compare across
+  chains and methods;
+- `$Lambda_hat`: the posterior-mean loadings **of each chain** (a `P x K`
+  matrix for one chain, a `P x K x chains` array otherwise). These are not
+  rotation- or sign-aligned across chains;
+- `$seeds` and `$time_sec`: the chain seeds and per-chain sampler times.
+
+The chain seeds are drawn from your RNG stream, so `set.seed(1); fit_bfm(...)`
+is reproducible, and fitting leaves your stream exactly where those draws left
+it. Data are used as supplied (not centered or scaled) and must be complete.
 
 ---
 
@@ -216,9 +202,8 @@ custom design.
 - **`sim_fit(dat, method, k0, ...)`**
   Fit one dataset with one method, returning point estimates, credible
   intervals for `Omega`, wall-clock fit time, and (optionally) effective
-  sample size (ESS). Automatically switches to a memory-light streaming path
-  at high dimension (`P > 50` by default) so large runs don't require holding
-  a full `P x P x ndraws` array in memory.
+  sample size (ESS). The draws of `Omega` are summarized one row at a time,
+  so large runs never hold a full `P x P x ndraws` array in memory.
 ```r
   fit_info <- sim_fit(dat, method = "dl", k0 = 2, compute_ess = TRUE)
 ```
@@ -294,10 +279,12 @@ call) and are what the package's own simulation studies use.
 ```
 
 - **`bfm_convergence(fit)`**
-  Compute R̂ and bulk/tail effective sample sizes for the loadings, residual
-  variances, and linear predictors.
+  Split R̂ across chains for every unique entry of `Omega` (rank-normalized
+  `posterior::rhat`, and the classic split R̂). Needs `chains >= 2`.
 ```r
-  conv_df <- bfm_convergence(fit)
+  fit  <- fit_bfm("dl", Y, k0 = 3, chains = 4)
+  conv <- bfm_convergence(fit)
+  c(median = median(conv$rhat), max = max(conv$rhat))
 ```
 
 - **`lambda_by_sample(Y, fit)`**

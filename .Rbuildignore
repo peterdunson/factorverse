@@ -4,3 +4,15 @@
 ^\.Rproj\.user$
 ^doc$
 ^Meta$
+^\.Rprofile$
+^RUNNING\.md$
+^README\.md$
+^run_all\.R$
+^results$
+^paper_simulations$
+^tools$
+^main-.*\.tex$
+^LICENSE\.md$
+^\.DS_Store$
+^.*/\.DS_Store$
+^\.Rhistory$

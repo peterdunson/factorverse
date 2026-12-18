@@ -13,12 +13,13 @@ efficiency (wall-clock time and effective sample size) for any of the
 factorverse samplers.
 }
 \details{
-The six functions are:
+The functions are:
 \itemize{
 \item \code{\link{sim_lambda}} — build a block-sparse loading matrix
 \item \code{\link{sim_params}} — build the parameter sets (Lambda, Sigma, Omega)
 \item \code{\link{sim_data}} — generate one dataset from a parameter set
 \item \code{\link{sim_fit}} — fit one dataset with one method, with timing/ESS
+\item \code{\link{sim_replicate}} — simulate and fit one replicate (one row of metrics)
 \item \code{\link{sim_run}} — the full replicate loop across sets and methods
 \item \code{\link{sim_summarize}} — MSE, coverage, and efficiency tables
 }
