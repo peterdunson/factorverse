@@ -17,12 +17,61 @@ are kept, unchanged, under `paper_simulations/tutorial_sims/k*/fits/`.
     are corrected.
   * Dense factors redraw `delta` from its prior and set `theta = omega`.
 * **MNL**: corrected the full conditionals.
+  * The authors' reference code is at <https://github.com/y1jHuang/BFMAN>.
+    The link in earlier versions (`y1jHuang/nonloc_sparse_bayes`) is dead.
+    The history of that code, by commit date:
+    * 15 Apr 2025: first commit, with the `Beta(1, 5)` prior for `theta`, a
+      conjugate `theta` draw, `psi` fixed at 1, and a single random-walk MH
+      step for each score;
+    * 16 Jul 2025: `psi = 1/(3 theta)`;
+    * 9 Aug 2026: MH step for `theta` in place of the conjugate draw;
+    * 13 Dec 2026: exact joint update of `Z` and the scores (`eta`) in place
+      of the single MH step.
+  * Our exact score draw and the random-walk step for `theta` (both below)
+    were derived independently. The score and `theta` updates match the
+    authors' current ones in purpose: they target the same full conditionals.
   * The `phi` rate is `(df + tau lambda^2)/2`; it was `df/2 + tau lambda^2`.
   * `delta_h` uses `b2` for `h > 0`.
-  * `theta` is updated with a Metropolis-Hastings step (Beta proposal)
-    instead of an incorrect conjugate draw.
+  * `theta` is updated with Metropolis-Hastings steps instead of an
+    incorrect conjugate draw. Each sweep makes two:
+    * first, an independence step with the `Beta(a + n1, b + n - n1)`
+      proposal, the same step as in the authors' code since 9 Aug 2026;
+    * then a random-walk step on `logit(theta)`, whose step size is tuned
+      during burn-in towards 44% acceptance and then fixed.
+    * With the first step alone, `theta` could get stuck when the loadings
+      are large relative to the noise. On parameter set 3 (`lambda = 5`,
+      `Sigma = I`) about half of the chains accepted no proposal at all,
+      which left `Lambda` about `1/sqrt(2)` too small. At (K, P) = (1, 5)
+      the estimated covariances were 0.80 of the truth, with split R-hat
+      about 1.5. With both steps the ratio is 0.97 and R-hat about 1.005
+      (the sample covariance gives 1.00).
+    * On one-factor Gaussian data (N = 2000) the effective sample size of
+      `theta` is 764 per 8000 draws with both steps, against 644 (Beta step
+      only) and 349 (random walk only).
+    * Each step alone remains available as an internal option.
   * `psi` starts at 1.
-  * The acceptance rate is returned as `theta_accept`.
+  * `theta_accept` is returned: the share of post-burn-in sweeps in which
+    `theta` moved, per factor.
+  * **The score update is now exact.** For each (i, k), `Z_ik` is drawn with
+    `b_ik` integrated out (unchanged), and `b_ik` is then drawn exactly from
+    its full conditional `x^2 exp(-a (x + d/a)^2)`, by rejection sampling
+    with acceptance rate 1/2.
+    * Version 0.1.0 followed the authors' code as it was before 13 Dec 2026
+      and made a single random-walk MH proposal from the previous `b_ik`,
+      after drawing all of `Z`. Once `b_ik` has been integrated out
+      to draw `Z_ik`, that is not a valid MCMC update. When `Z_ik` switches
+      from 0 to 1 the chain starts at `b = 0`, where the target density is
+      essentially zero, so the first proposal is accepted almost surely and
+      newly active scores are pure noise.
+    * The old update shrank the estimated covariances by about half. On
+      one-factor Gaussian data (`Lambda = 0.8`, `Sigma = 0.5 I`, N = 2000)
+      it recovered about 0.32 for a true covariance of 0.64; the exact
+      update recovers about 0.65. On data simulated from the MNL model
+      itself it recovered 0.45, against 0.65 with the exact update.
+    * The acceptance rate of the Beta step for `theta` rises from about 2%
+      to 60-70%.
+    * The single MH step remains available for comparison as an internal
+      option. The diagnostics are in `paper_simulations/diagnostics/`.
 * **DL**: fixed the GIG sampler.
   * The ratio-of-uniforms mode for `lambda < 1` had a sign error, so the
     draws of `phi` (and of `tau` when K = 1) came from the wrong
@@ -61,6 +110,14 @@ are kept, unchanged, under `paper_simulations/tutorial_sims/k*/fits/`.
   * `k0` must lie in `0..P`.
   * `method` must be one of the six samplers.
 * New argument `keep_scores = TRUE`. `save_rds` now defaults to `FALSE`.
+* The draws are stored only once.
+  * With `keep_posterior = TRUE` (the default) they are pooled in
+    `$posterior`, and each `$fit[[c]]` keeps only that chain's
+    `Lambda_hat` and the method-specific output (`theta_accept`,
+    `Theta_samps`, `Z_samps`, `Pi_samps`).
+  * The per-chain copies of `Lambda_samps`, `b_samps`, `Sigma_samps` and
+    `K_samps` are returned in `$fit` only when `keep_posterior = FALSE`.
+  * Chain `c` is draws `((c-1)*S + 1):(c*S)` of `$posterior`.
 * MNL no longer returns its element-wise posterior median `Lambda_hat` or
   `b_hat`. It returns the posterior mean, like the other samplers.
 * `bfm_convergence()` is rewritten. It returns the split rank-normalized
@@ -93,8 +150,13 @@ are kept, unchanged, under `paper_simulations/tutorial_sims/k*/fits/`.
 
 ## Known issue
 
-* MNL's `Omega_hat` shrinks the off-diagonal entries toward zero. At
-  K = 1, P = 5, N = 2000 it recovers about 0.30 for a true covariance of
-  0.64, while the diagonal is accurate. The `theta` MH step accepts about
-  2% of proposals. The accuracy test for this case is skipped with an
-  explanation, pending a review of the MNL sampler.
+* On parameter set 3 (`lambda = 5`, `Sigma = I`) at (K, P) = (2, 10), MNL
+  chains of 16000 iterations can still disagree about individual entries of
+  Omega. Over 50 groups of 4 chains the median split R-hat averages 1.17 and
+  the largest 1.38.
+  * This is not the stuck `theta` described above, which moves in at least 84%
+    of sweeps in every chain. The cause has not been identified.
+  * The covariances are still recovered on average (0.98 of the truth; the
+    sample covariance gives 0.99).
+  * The internal rescaling move (`rescale`) does not remove it, and is not
+    the default. See `paper_simulations/diagnostics/`.

@@ -62,8 +62,10 @@ draws. \code{Omega_hat} is computed before this step. 0 disables it
 
 \item{save_rds}{Logical. Save the result as an RDS file (default: FALSE).}
 
-\item{keep_fit}{Logical. Return the raw per-chain sampler output in
-\code{$fit}.}
+\item{keep_fit}{Logical. Return the per-chain sampler output in
+\code{$fit}. When \code{keep_posterior = TRUE} the draws themselves are
+returned only once, pooled in \code{$posterior}, and \code{$fit} holds
+the remaining per-chain output (see Value).}
 
 \item{keep_posterior}{Logical. Return the pooled draws in \code{$posterior}.}
 
@@ -98,7 +100,16 @@ them, or use \code{Omega_hat}.}
 \item{\code{time_sec}}{numeric vector of sampler wall-clock seconds per
 chain (the C++ sampler call only).}
 \item{\code{chains}, \code{method}}{the number of chains and the method.}
-\item{\code{fit}}{(if \code{keep_fit}) the raw per-chain sampler output.}
+\item{\code{fit}}{(if \code{keep_fit}) a list with one element per
+chain: the sampler's own output, i.e. \code{Lambda_hat} (that chain's
+posterior mean of the loadings, before \code{loading_threshold}) and
+any method-specific output (SSL \code{Theta_samps}, BASS
+\code{Z_samps} and \code{Pi_samps}, MNL \code{theta_accept}). The
+draw arrays \code{Lambda_samps}, \code{b_samps}, \code{Sigma_samps}
+and \code{K_samps} are included here only when
+\code{keep_posterior = FALSE}; otherwise they are in
+\code{$posterior}, where chain \code{c} is draws
+\code{((c-1)*S + 1):(c*S)}.}
 }
 }
 \description{

@@ -99,9 +99,41 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// mnl_rpos_b_exact_cpp
+Rcpp::NumericVector mnl_rpos_b_exact_cpp(int n, double a, double d);
+RcppExport SEXP _factorverse_mnl_rpos_b_exact_cpp(SEXP nSEXP, SEXP aSEXP, SEXP dSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< double >::type a(aSEXP);
+    Rcpp::traits::input_parameter< double >::type d(dSEXP);
+    rcpp_result_gen = Rcpp::wrap(mnl_rpos_b_exact_cpp(n, a, d));
+    return rcpp_result_gen;
+END_RCPP
+}
+// mnl_theta_chain_cpp
+Rcpp::NumericVector mnl_theta_chain_cpp(int nrun, int burn, double n1, double n, double S, std::string theta_update, double theta_init, double a_theta, double b_theta);
+RcppExport SEXP _factorverse_mnl_theta_chain_cpp(SEXP nrunSEXP, SEXP burnSEXP, SEXP n1SEXP, SEXP nSEXP, SEXP SSEXP, SEXP theta_updateSEXP, SEXP theta_initSEXP, SEXP a_thetaSEXP, SEXP b_thetaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type nrun(nrunSEXP);
+    Rcpp::traits::input_parameter< int >::type burn(burnSEXP);
+    Rcpp::traits::input_parameter< double >::type n1(n1SEXP);
+    Rcpp::traits::input_parameter< double >::type n(nSEXP);
+    Rcpp::traits::input_parameter< double >::type S(SSEXP);
+    Rcpp::traits::input_parameter< std::string >::type theta_update(theta_updateSEXP);
+    Rcpp::traits::input_parameter< double >::type theta_init(theta_initSEXP);
+    Rcpp::traits::input_parameter< double >::type a_theta(a_thetaSEXP);
+    Rcpp::traits::input_parameter< double >::type b_theta(b_thetaSEXP);
+    rcpp_result_gen = Rcpp::wrap(mnl_theta_chain_cpp(nrun, burn, n1, n, S, theta_update, theta_init, a_theta, b_theta));
+    return rcpp_result_gen;
+END_RCPP
+}
 // linearMNL_cpp
-Rcpp::List linearMNL_cpp(const arma::mat& X, int nrun, int burn, int thin, double prop, double eps, int k0, bool verbose, bool dump, std::string filename, int buffer, bool adapt);
-RcppExport SEXP _factorverse_linearMNL_cpp(SEXP XSEXP, SEXP nrunSEXP, SEXP burnSEXP, SEXP thinSEXP, SEXP propSEXP, SEXP epsSEXP, SEXP k0SEXP, SEXP verboseSEXP, SEXP dumpSEXP, SEXP filenameSEXP, SEXP bufferSEXP, SEXP adaptSEXP) {
+Rcpp::List linearMNL_cpp(const arma::mat& X, int nrun, int burn, int thin, double prop, double eps, int k0, bool verbose, bool dump, std::string filename, int buffer, bool adapt, std::string b_update, std::string theta_update, double theta_step, bool diagnostics, bool rescale, double rescale_step);
+RcppExport SEXP _factorverse_linearMNL_cpp(SEXP XSEXP, SEXP nrunSEXP, SEXP burnSEXP, SEXP thinSEXP, SEXP propSEXP, SEXP epsSEXP, SEXP k0SEXP, SEXP verboseSEXP, SEXP dumpSEXP, SEXP filenameSEXP, SEXP bufferSEXP, SEXP adaptSEXP, SEXP b_updateSEXP, SEXP theta_updateSEXP, SEXP theta_stepSEXP, SEXP diagnosticsSEXP, SEXP rescaleSEXP, SEXP rescale_stepSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -117,7 +149,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< std::string >::type filename(filenameSEXP);
     Rcpp::traits::input_parameter< int >::type buffer(bufferSEXP);
     Rcpp::traits::input_parameter< bool >::type adapt(adaptSEXP);
-    rcpp_result_gen = Rcpp::wrap(linearMNL_cpp(X, nrun, burn, thin, prop, eps, k0, verbose, dump, filename, buffer, adapt));
+    Rcpp::traits::input_parameter< std::string >::type b_update(b_updateSEXP);
+    Rcpp::traits::input_parameter< std::string >::type theta_update(theta_updateSEXP);
+    Rcpp::traits::input_parameter< double >::type theta_step(theta_stepSEXP);
+    Rcpp::traits::input_parameter< bool >::type diagnostics(diagnosticsSEXP);
+    Rcpp::traits::input_parameter< bool >::type rescale(rescaleSEXP);
+    Rcpp::traits::input_parameter< double >::type rescale_step(rescale_stepSEXP);
+    rcpp_result_gen = Rcpp::wrap(linearMNL_cpp(X, nrun, burn, thin, prop, eps, k0, verbose, dump, filename, buffer, adapt, b_update, theta_update, theta_step, diagnostics, rescale, rescale_step));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -149,7 +187,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_factorverse_linearDL_cpp", (DL_FUNC) &_factorverse_linearDL_cpp, 12},
     {"_factorverse_linearHS_cpp", (DL_FUNC) &_factorverse_linearHS_cpp, 12},
     {"_factorverse_linearMGPS_cpp", (DL_FUNC) &_factorverse_linearMGPS_cpp, 12},
-    {"_factorverse_linearMNL_cpp", (DL_FUNC) &_factorverse_linearMNL_cpp, 12},
+    {"_factorverse_mnl_rpos_b_exact_cpp", (DL_FUNC) &_factorverse_mnl_rpos_b_exact_cpp, 3},
+    {"_factorverse_mnl_theta_chain_cpp", (DL_FUNC) &_factorverse_mnl_theta_chain_cpp, 9},
+    {"_factorverse_linearMNL_cpp", (DL_FUNC) &_factorverse_linearMNL_cpp, 18},
     {"_factorverse_linearSSL_cpp", (DL_FUNC) &_factorverse_linearSSL_cpp, 12},
     {NULL, NULL, 0}
 };

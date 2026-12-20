@@ -58,6 +58,31 @@ test_that("keep_* switches drop the corresponding elements", {
    expect_null(fit2$posterior)
 })
 
+test_that("draws are stored once: in $posterior, or in $fit without it", {
+   dat <- small_data()
+   draws <- c("Lambda_samps", "b_samps", "Sigma_samps", "K_samps")
+   for (m in c("ssl", "bass", "mnl")) {
+      set.seed(8)
+      a <- quick_fit(m, dat, 2, chains = 2)
+      for (ch in a$fit) {
+         expect_false(any(draws %in% names(ch)))
+         expect_true("Lambda_hat" %in% names(ch))
+      }
+      # method-specific per-chain output is kept
+      extra <- switch(m, ssl = "Theta_samps", bass = c("Z_samps", "Pi_samps"),
+                      mnl = "theta_accept")
+      expect_true(all(extra %in% names(a$fit[[1]])))
+      # without $posterior, $fit carries the (only) copy of the draws
+      set.seed(8)
+      b <- quick_fit(m, dat, 2, chains = 2, keep_posterior = FALSE)
+      expect_true(all(draws %in% names(b$fit[[2]])))
+      S <- dim(b$fit[[1]]$Lambda_samps)[3]
+      expect_identical(unname(b$fit[[2]]$Lambda_samps),
+                       unname(a$posterior$Lambda[, , S + seq_len(S)]))
+      expect_identical(a$Omega_hat, b$Omega_hat)
+   }
+})
+
 test_that("k0 = 0 uses floor(3 log P) factors", {
    dat <- small_data(P = 6)
    fit <- quick_fit("mgps", dat, 0)

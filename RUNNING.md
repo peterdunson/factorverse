@@ -81,9 +81,8 @@ Rscript -e 'renv::restore(prompt = FALSE)'
 Rscript -e 'testthat::test_local()'
 ```
 
-* This takes about 10 seconds.
-* The expected result is `FAIL 0`, plus one skip: "Known issue: MNL
-  Omega_hat off-diagonals ..." (see NEWS.md).
+* This takes about 15 seconds.
+* The expected result is `FAIL 0` with no skips.
 * The tests compile the package from the checkout, so a passing run also
   confirms that the toolchain works.
 
@@ -177,7 +176,21 @@ different conditions.
 These estimates combine three measurements from the development Mac
 (8-core Apple silicon, 8 GB):
 
-* the June 2026 per-fit sampler times;
+* the June 2026 per-fit sampler times. MNL's are rescaled for the exact
+  score update (0.2.0), timed against the old update on the same data
+  (16000 iterations, one fit, N = 200):
+
+  | Scenario | Old update | Exact update | Ratio |
+  |---|---|---|---|
+  | (1,5) | 0.4 s | 0.5 s | ×1.25 |
+  | (2,10) | 1.1 s | 1.2 s | ×1.09 |
+  | (5,50) | 11.4 s | 9.4 s | ×0.82 |
+  | (10,200) | 135 s | 91 s | ×0.67 |
+
+  The exact update computes each residual once instead of twice, so it is
+  faster at larger K. The default `theta` update (two MH steps per factor
+  and sweep) adds no measurable time: its second step costs about 0.02 s per
+  fit at K = 10.
 * the measured post-processing cost per fit (credible intervals for every
   unique entry of Omega, plus ESS on the first 20 or 10 replicates): about
   1 s at (5,50) and about 12 s at (10,200);
@@ -189,14 +202,15 @@ A newer Mac should be faster.
 
 | | Sequential | 4 workers | 8 workers |
 |---|---|---|---|
-| `--full` k1_p5    | ~0.35 h | ~0.1 h  | < 0.1 h |
-| `--full` k2_p10   | ~0.9 h  | ~0.25 h | ~0.15 h |
-| `--full` k5_p50   | ~8 h    | ~2 h    | ~1 h |
-| `--full` k10_p200 | ~34 h   | ~8.5 h  | ~4.5 h |
-| `--rhat` (all)    | ~12.5 h | ~3.5 h  | ~2 h |
-| **Total**         | **~56 h** | **~14.5 h** | **~8 h** |
+| `--full` k1_p5    | ~0.4 h  | ~0.1 h  | < 0.1 h |
+| `--full` k2_p10   | ~0.95 h | ~0.25 h | ~0.15 h |
+| `--full` k5_p50   | ~7.5 h  | ~2 h    | ~1 h |
+| `--full` k10_p200 | ~29 h   | ~7.5 h  | ~4 h |
+| `--rhat` (all)    | ~11.5 h | ~3 h    | ~1.7 h |
+| **Total**         | **~49 h** | **~13 h** | **~7 h** |
 
-* **MNL dominates (10,200):** about 16 of the 26 sampler hours.
+* **MNL is still the largest cost at (10,200):** about 10.7 of the 21
+  sampler hours (16 of 26 with the old score update).
 * **R-hat at (10,200):** about half of the R-hat time is `posterior::rhat`
   itself, about 3 minutes per 4-chain fit for the 20,100 unique entries of
   Omega.

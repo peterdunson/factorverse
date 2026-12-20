@@ -40,8 +40,10 @@
 #'   (default).
 #' @param verbose Logical. Print progress messages.
 #' @param save_rds Logical. Save the result as an RDS file (default: FALSE).
-#' @param keep_fit Logical. Return the raw per-chain sampler output in
-#'   \code{$fit}.
+#' @param keep_fit Logical. Return the per-chain sampler output in
+#'   \code{$fit}. When \code{keep_posterior = TRUE} the draws themselves are
+#'   returned only once, pooled in \code{$posterior}, and \code{$fit} holds
+#'   the remaining per-chain output (see Value).
 #' @param keep_posterior Logical. Return the pooled draws in \code{$posterior}.
 #' @param keep_Lambda_hat Logical. Return the per-chain posterior means of the
 #'   loadings in \code{$Lambda_hat}.
@@ -72,7 +74,16 @@
 #'   \item{\code{time_sec}}{numeric vector of sampler wall-clock seconds per
 #'     chain (the C++ sampler call only).}
 #'   \item{\code{chains}, \code{method}}{the number of chains and the method.}
-#'   \item{\code{fit}}{(if \code{keep_fit}) the raw per-chain sampler output.}
+#'   \item{\code{fit}}{(if \code{keep_fit}) a list with one element per
+#'     chain: the sampler's own output, i.e. \code{Lambda_hat} (that chain's
+#'     posterior mean of the loadings, before \code{loading_threshold}) and
+#'     any method-specific output (SSL \code{Theta_samps}, BASS
+#'     \code{Z_samps} and \code{Pi_samps}, MNL \code{theta_accept}). The
+#'     draw arrays \code{Lambda_samps}, \code{b_samps}, \code{Sigma_samps}
+#'     and \code{K_samps} are included here only when
+#'     \code{keep_posterior = FALSE}; otherwise they are in
+#'     \code{$posterior}, where chain \code{c} is draws
+#'     \code{((c-1)*S + 1):(c*S)}.}
 #' }
 #' @export
 run_rcpp_model <- function(method,
@@ -193,6 +204,15 @@ run_rcpp_model <- function(method,
    all_Sigma  <- do.call(cbind, lapply(res_list, `[[`, "Sigma_samps"))
    all_b <- if (keep_scores) abind(lapply(res_list, `[[`, "b_samps"), along = 3) else NULL
    Omega_hat <- omega_posterior_mean(all_Lambda, all_Sigma)
+   # From here on only the pooled draws are used. Free the per-chain copies
+   # unless they are the only copy returned (keep_fit without keep_posterior),
+   # so the draws are never stored twice (for MNL at N = 200, K = 5 and
+   # 4 x 8000 draws the scores alone are 256 MB per copy).
+   if (!(keep_fit && !keep_posterior))
+      res_list <- lapply(res_list, function(r) {
+         r[c("Lambda_samps", "b_samps", "Sigma_samps", "K_samps")] <- NULL
+         r
+      })
 
    # 7. Optional thresholding of Lambda_hat ----------------------------------
    if (loading_threshold > 0 && K_effective > 0) {
