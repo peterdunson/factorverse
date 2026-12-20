@@ -17,8 +17,16 @@ linearMGPS_cpp <- function(X, nrun, burn, thin = 1L, prop = 1.0, eps = 1e-3, k0 
     .Call(`_factorverse_linearMGPS_cpp`, X, nrun, burn, thin, prop, eps, k0, verbose, dump, filename, buffer, adapt)
 }
 
-linearMNL_cpp <- function(X, nrun, burn, thin = 1L, prop = 1.0, eps = 1e-3, k0 = 0L, verbose = TRUE, dump = FALSE, filename = "samps.Rds", buffer = 10000L, adapt = FALSE) {
-    .Call(`_factorverse_linearMNL_cpp`, X, nrun, burn, thin, prop, eps, k0, verbose, dump, filename, buffer, adapt)
+mnl_rpos_b_exact_cpp <- function(n, a, d) {
+    .Call(`_factorverse_mnl_rpos_b_exact_cpp`, n, a, d)
+}
+
+mnl_theta_chain_cpp <- function(nrun, burn, n1, n, S, theta_update, theta_init = 0.5, a_theta = 1.0, b_theta = 5.0) {
+    .Call(`_factorverse_mnl_theta_chain_cpp`, nrun, burn, n1, n, S, theta_update, theta_init, a_theta, b_theta)
+}
+
+linearMNL_cpp <- function(X, nrun, burn, thin = 1L, prop = 1.0, eps = 1e-3, k0 = 0L, verbose = TRUE, dump = FALSE, filename = "samps.Rds", buffer = 10000L, adapt = FALSE, b_update = "exact", theta_update = "both", theta_step = 0.5, diagnostics = FALSE, rescale = FALSE, rescale_step = 0.1) {
+    .Call(`_factorverse_linearMNL_cpp`, X, nrun, burn, thin, prop, eps, k0, verbose, dump, filename, buffer, adapt, b_update, theta_update, theta_step, diagnostics, rescale, rescale_step)
 }
 
 linearSSL_cpp <- function(X, nrun, burn, thin = 1L, prop = 1.0, eps = 1e-3, k0 = 0L, verbose = TRUE, dump = FALSE, filename = "samps.Rds", buffer = 10000L, adapt = FALSE) {

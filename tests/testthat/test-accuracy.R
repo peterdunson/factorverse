@@ -16,7 +16,11 @@ accuracy_fit <- function(m) {
    list(err = abs(fit$Omega_hat - Omega), fit = fit)
 }
 
-for (m in setdiff(METHODS_ALL, "mnl")) {
+# MNL is included: with the single MH score step of the authors' code before
+# 13 Dec 2026 (internal option b_update = "mh1") it recovers covariances of about
+# 0.30 for a truth of 0.64 here; the exact score draw (the default) fixes this. See
+# test-mnl-internal.R and paper_simulations/diagnostics/.
+for (m in METHODS_ALL) {
    test_that(sprintf("%s recovers Omega (K = 1, P = 5, N = 2000)", m), {
       skip_on_cran()
       r <- accuracy_fit(m)
@@ -24,21 +28,3 @@ for (m in setdiff(METHODS_ALL, "mnl")) {
       expect_lt(mean(r$err), 0.08)
    })
 }
-
-test_that("mnl recovers the diagonal of Omega (K = 1, P = 5, N = 2000)", {
-   skip_on_cran()
-   r <- accuracy_fit("mnl")
-   expect_lt(max(diag(r$err)), 0.15)
-})
-
-test_that("mnl recovers the off-diagonal of Omega (K = 1, P = 5, N = 2000)", {
-   skip_on_cran()
-   # KNOWN ISSUE (0.2.0): on Gaussian one-factor data MNL's Omega_hat, the
-   # posterior mean of Lambda Lambda' + diag(Sigma), shrinks the covariances
-   # by about half (0.30 against a truth of 0.64 at N = 2000), while the five
-   # loading-prior methods are within sampling error. Under investigation;
-   # this test is skipped rather than loosened so the gap stays visible.
-   skip("Known issue: MNL Omega_hat off-diagonals are shrunk by ~50% (see comment)")
-   r <- accuracy_fit("mnl")
-   expect_lt(max(r$err), 0.15)
-})
