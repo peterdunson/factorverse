@@ -13,3 +13,4 @@ results/*
 results/archive_2026-09_bass_reruns/
 # Partial files from an interrupted atomic save
 *.rds.tmp*
+run.log
