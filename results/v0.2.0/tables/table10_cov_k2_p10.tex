@@ -1,0 +1,43 @@
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{llrrrr}
+\hline
+Set & Method & Cover (all) & Cover (diag) & Cover (off-diag) & CI width \\
+\hline
+\multirow{6}{*}{1 ($\lambda{=}1$, $\boldsymbol{\Sigma}{=}\boldsymbol{I}$)}
+ & MGPS & 0.946 & 0.948 & 0.945 & 0.59 \\
+ & SSL  & 0.942 & 0.932 & 0.944 & 0.63 \\
+ & DL   & 0.965 & 0.942 & 0.970 & 0.48 \\
+ & HS   & 0.947 & 0.946 & 0.948 & 0.61 \\
+ & BASS & 0.946 & 0.946 & 0.946 & 0.59 \\
+ & MNL  & 0.937 & 0.944 & 0.935 & 0.57 \\
+\hline
+\multirow{6}{*}{2 ($\lambda{=}1$, $\boldsymbol{\Sigma}$ uneq.)}
+ & MGPS & 0.949 & 0.951 & 0.948 & 0.41 \\
+ & SSL  & 0.945 & 0.928 & 0.949 & 0.44 \\
+ & DL   & 0.976 & 0.956 & 0.981 & 0.31 \\
+ & HS   & 0.948 & 0.946 & 0.948 & 0.42 \\
+ & BASS & 0.960 & 0.953 & 0.962 & 0.40 \\
+ & MNL  & 0.874 & 0.890 & 0.871 & 0.36 \\
+\hline
+\multirow{6}{*}{3 ($\lambda{=}5$, $\boldsymbol{\Sigma}{=}\boldsymbol{I}$)}
+ & MGPS & 0.945 & 0.938 & 0.947 & 8.62 \\
+ & SSL  & 0.941 & 0.927 & 0.943 & 8.90 \\
+ & DL   & 0.963 & 0.934 & 0.970 & 5.84 \\
+ & HS   & 0.949 & 0.938 & 0.952 & 8.56 \\
+ & BASS & 0.959 & 0.945 & 0.962 & 8.01 \\
+ & MNL  & 0.719 & 0.766 & 0.708 & 6.40 \\
+\hline
+\multirow{6}{*}{4 ($\lambda{=}5$, $\boldsymbol{\Sigma}$ uneq.)}
+ & MGPS & 0.899 & 0.909 & 0.897 & 7.96 \\
+ & SSL  & 0.907 & 0.893 & 0.910 & 8.17 \\
+ & DL   & 0.950 & 0.910 & 0.959 & 5.47 \\
+ & HS   & 0.918 & 0.919 & 0.918 & 7.92 \\
+ & BASS & 0.921 & 0.902 & 0.925 & 7.57 \\
+ & MNL  & 0.574 & 0.622 & 0.564 & 4.89 \\
+\hline
+\end{tabular}
+\caption{Empirical coverage of nominal $95\%$ credible intervals averaged over subsets of parameters (all, diagonal, off-diagonal) of $\boldsymbol{\Omega}$ across $B=200$ replicates, for each method and parameter set in the $(K,P)=(2,10)$ scenario.}
+\label{tab:sim_coverage_2_10}
+\end{table}

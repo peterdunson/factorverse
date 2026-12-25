@@ -1,0 +1,49 @@
+\begin{table}[ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.9}
+\begin{tabular}{llrrr}
+\hline
+Set & Method & Mean & Median & SD \\
+\hline
+\multirow{7}{*}{1 ($\lambda{=}1$, $\boldsymbol{\Sigma}{=}\boldsymbol{I}$)}
+ & MGPS & 0.013 & 0.013 & 0.002 \\
+ & SSL  & 0.053 & 0.052 & 0.013 \\
+ & DL   & 0.005 & 0.005 & 0.002 \\
+ & HS   & 0.023 & 0.022 & 0.005 \\
+ & BASS & 0.007 & 0.007 & 0.002 \\
+ & MNL  & 0.014 & 0.013 & 0.002 \\
+ & FA   & 0.018 & 0.017 & 0.003 \\
+\hline
+\multirow{7}{*}{2 ($\lambda{=}1$, $\boldsymbol{\Sigma}$ uneq.)}
+ & MGPS & 0.006 & 0.005 & 0.002 \\
+ & SSL  & 0.037 & 0.036 & 0.010 \\
+ & DL   & 0.003 & 0.002 & 0.001 \\
+ & HS   & 0.014 & 0.013 & 0.004 \\
+ & BASS & 0.003 & 0.003 & 0.001 \\
+ & MNL  & 0.011 & 0.010 & 0.004 \\
+ & FA   & 0.009 & 0.008 & 0.002 \\
+\hline
+\multirow{7}{*}{3 ($\lambda{=}5$, $\boldsymbol{\Sigma}{=}\boldsymbol{I}$)}
+ & MGPS & 1.65 & 1.51 & 0.95 \\
+ & SSL  & 11.26 & 10.57 & 3.89 \\
+ & DL   & 1.46 & 1.31 & 0.83 \\
+ & HS   & 3.92 & 3.58 & 2.07 \\
+ & BASS & 1.60 & 1.31 & 1.14 \\
+ & MNL  & 8.59 & 7.47 & 4.12 \\
+ & FA   & 3.95 & 3.73 & 1.54 \\
+\hline
+\multirow{7}{*}{4 ($\lambda{=}5$, $\boldsymbol{\Sigma}$ uneq.)}
+ & MGPS & 2.45 & 2.14 & 1.40 \\
+ & SSL  & 11.95 & 11.46 & 3.96 \\
+ & DL   & 1.58 & 1.39 & 0.96 \\
+ & HS   & 4.23 & 3.68 & 2.26 \\
+ & BASS & 3.06 & 2.75 & 1.73 \\
+ & MNL  & 11.67 & 10.60 & 7.29 \\
+ & FA   & 3.84 & 3.61 & 1.41 \\
+\hline
+\end{tabular}
+\caption{Mean, median, and standard deviation of the mean squared error of $\widehat{\boldsymbol{\Omega}}$ across $B=200$ replicates, for each method and parameter set in the $(K,P)=(5,50)$ scenario.}
+\label{tab:sim_results_5_50}
+\end{table}
