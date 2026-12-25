@@ -1,0 +1,45 @@
+\begin{table}[ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.9}
+\begin{tabular}{llrrrrr}
+\hline
+Set & Method & Time (s) & ESS & SD & ESS/sec & SD \\
+\hline
+\multirow{6}{*}{1 ($\lambda{=}1$, $\boldsymbol{\Sigma}{=}\boldsymbol{I}$)}
+ & MGPS & 2.66 & 2521.4 & 98.2 & 976.4 & 47.9 \\
+ & SSL  & 2.65 & 1203.3 & 69.9 & 466.1 & 28.4 \\
+ & DL   & 3.10 & 2077.4 & 94.1 & 669.1 & 33.5 \\
+ & HS   & 2.86 & 2007.1 & 74.8 & 699.0 & 28.7 \\
+ & BASS & 2.86 & 2769.8 & 89.5 & 968.1 & 41.3 \\
+ & MNL  & 8.37 & 2378.6 & 235.3 & 282.0 & 28.0 \\
+\hline
+\multirow{6}{*}{2 ($\lambda{=}1$, $\boldsymbol{\Sigma}$ uneq.)}
+ & MGPS & 2.74 & 505.3 & 33.9 & 173.9 & 14.5 \\
+ & SSL  & 2.65 & 152.1 & 12.7 & 58.3 & 5.3 \\
+ & DL   & 3.10 & 1960.1 & 113.4 & 635.8 & 43.3 \\
+ & HS   & 2.85 & 260.5 & 18.2 & 91.8 & 7.2 \\
+ & BASS & 2.86 & 2390.8 & 125.6 & 829.6 & 47.3 \\
+ & MNL  & 8.43 & 401.9 & 149.0 & 47.7 & 17.8 \\
+\hline
+\multirow{6}{*}{3 ($\lambda{=}5$, $\boldsymbol{\Sigma}{=}\boldsymbol{I}$)}
+ & MGPS & 2.67 & 357.1 & 29.6 & 134.3 & 10.6 \\
+ & SSL  & 2.64 & 42.8 & 4.1 & 16.1 & 1.5 \\
+ & DL   & 3.09 & 1864.6 & 105.0 & 604.0 & 39.8 \\
+ & HS   & 2.84 & 268.9 & 12.5 & 95.0 & 5.5 \\
+ & BASS & 2.84 & 1456.3 & 1133.1 & 511.0 & 397.8 \\
+ & MNL  & 9.06 & 84.0 & 31.5 & 9.3 & 3.5 \\
+\hline
+\multirow{6}{*}{4 ($\lambda{=}5$, $\boldsymbol{\Sigma}$ uneq.)}
+ & MGPS & 2.65 & 29.7 & 39.9 & 11.4 & 15.8 \\
+ & SSL  & 2.60 & 9.1 & 1.7 & 3.4 & 0.7 \\
+ & DL   & 3.09 & 1870.4 & 296.1 & 608.8 & 103.8 \\
+ & HS   & 2.85 & 40.8 & 8.1 & 14.3 & 2.8 \\
+ & BASS & 2.76 & 142.8 & 402.3 & 48.4 & 135.4 \\
+ & MNL  & 9.00 & 29.6 & 9.6 & 3.3 & 1.0 \\
+\hline
+\end{tabular}
+\caption{Computational efficiency in the $(K,P)=(5,50)$ scenario: mean sampler wall-clock time, mean effective sample size (ESS) for $\boldsymbol{\Omega}$, and ESS per second, for each method and parameter set, with replicate-level standard deviations. ESS was computed on $20$ replicates per set.}
+\label{tab:sim_timing_5_50}
+\end{table}

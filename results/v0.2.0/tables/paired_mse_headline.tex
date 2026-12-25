@@ -1,0 +1,18 @@
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{llrrrrr}
+\hline
+Scenario & Comparison & $B$ & Mean diff. & SD of diff. & MCSE & $z$ \\
+\hline
+$(1,5)$, set 1 & MGPS $-$ SSL & 200 & -0.00288 & 0.0103 & 0.000728 & -3.96 \\
+$(1,5)$, set 3 & DL $-$ HS & 200 & -0.242 & 4.45 & 0.314 & -0.77 \\
+$(2,10)$, set 1 & DL $-$ MGPS & 200 & -0.00731 & 0.00489 & 0.000346 & -21.14 \\
+$(2,10)$, set 3 & DL $-$ MGPS & 200 & -1.48 & 2.76 & 0.195 & -7.60 \\
+$(5,50)$, set 3 & DL $-$ BASS & 200 & -0.141 & 1.02 & 0.0718 & -1.96 \\
+$(10,200)$, set 3 & DL $-$ BASS & 100 & -0.0409 & 0.41 & 0.041 & -1.00 \\
+\hline
+\end{tabular}
+\caption{Paired differences in the mean squared error of $\widehat{\boldsymbol{\Omega}}$ between two methods fitted to the same datasets: mean and standard deviation of the per-replicate differences, Monte Carlo standard error (SD$/\sqrt{B}$), and $z$ = mean/MCSE. Negative values favor the first method.}
+\label{tab:paired_mse}
+\end{table}

@@ -1,0 +1,45 @@
+\begin{table}[ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.9}
+\begin{tabular}{llrrrrr}
+\hline
+Set & Method & Time (s) & ESS & SD & ESS/sec & SD \\
+\hline
+\multirow{6}{*}{1 ($\lambda{=}1$, $\boldsymbol{\Sigma}{=}\boldsymbol{I}$)}
+ & MGPS & 20.1 & 4707.5 & 78.3 & 245.9 & 8.6 \\
+ & SSL  & 18.0 & 247.2 & 8.8 & 14.2 & 0.6 \\
+ & DL   & 21.4 & 2237.9 & 96.8 & 105.4 & 4.7 \\
+ & HS   & 20.1 & 2752.0 & 52.8 & 140.2 & 2.7 \\
+ & BASS & 19.0 & 1575.8 & 184.0 & 86.6 & 10.7 \\
+ & MNL  & 81.2 & 4698.0 & 105.0 & 57.1 & 1.2 \\
+\hline
+\multirow{6}{*}{2 ($\lambda{=}1$, $\boldsymbol{\Sigma}$ uneq.)}
+ & MGPS & 18.4 & 3742.1 & 139.1 & 207.0 & 7.3 \\
+ & SSL  & 17.9 & 43.1 & 2.0 & 2.5 & 0.1 \\
+ & DL   & 21.7 & 2380.4 & 110.1 & 113.5 & 5.7 \\
+ & HS   & 20.1 & 750.3 & 19.4 & 37.9 & 1.0 \\
+ & BASS & 20.0 & 3191.3 & 1057.8 & 159.7 & 52.7 \\
+ & MNL  & 81.5 & 3501.6 & 246.6 & 42.8 & 3.0 \\
+\hline
+\multirow{6}{*}{3 ($\lambda{=}5$, $\boldsymbol{\Sigma}{=}\boldsymbol{I}$)}
+ & MGPS & 18.3 & 4159.3 & 156.2 & 230.5 & 9.1 \\
+ & SSL  & 17.9 & 52.6 & 1.9 & 3.1 & 0.1 \\
+ & DL   & 21.6 & 2223.7 & 124.2 & 105.6 & 6.5 \\
+ & HS   & 20.2 & 1754.5 & 62.4 & 88.7 & 4.1 \\
+ & BASS & 20.2 & 3398.1 & 160.2 & 168.7 & 7.9 \\
+ & MNL  & 81.8 & 2712.1 & 1846.5 & 33.2 & 22.6 \\
+\hline
+\multirow{6}{*}{4 ($\lambda{=}5$, $\boldsymbol{\Sigma}$ uneq.)}
+ & MGPS & 18.2 & 3582.5 & 276.8 & 201.5 & 16.2 \\
+ & SSL  & 17.8 & 8.0 & 0.7 & 0.5 & 0.0 \\
+ & DL   & 21.6 & 2203.0 & 247.8 & 104.7 & 12.0 \\
+ & HS   & 20.3 & 513.0 & 33.3 & 26.1 & 1.7 \\
+ & BASS & 19.5 & 7.9 & 0.9 & 0.4 & 0.0 \\
+ & MNL  & 81.7 & 561.2 & 1039.3 & 6.9 & 12.8 \\
+\hline
+\end{tabular}
+\caption{Computational efficiency in the $(K,P)=(10,200)$ scenario: mean sampler wall-clock time, mean effective sample size (ESS) for $\boldsymbol{\Omega}$, and ESS per second, for each method and parameter set, with replicate-level standard deviations. ESS was computed on $10$ replicates per set.}
+\label{tab:sim_timing_10_200}
+\end{table}

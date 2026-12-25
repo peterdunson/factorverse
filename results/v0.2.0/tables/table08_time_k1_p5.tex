@@ -1,0 +1,43 @@
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{llrrrrr}
+\hline
+Set & Method & Time (s) & ESS & SD & ESS/sec & SD \\
+\hline
+\multirow{6}{*}{1 ($\lambda{=}1$, $\boldsymbol{\Sigma}{=}\boldsymbol{I}$)}
+ & MGPS & 0.116 & 2127.8 & 211.3 & 20047.3 & 3714.5 \\
+ & SSL  & 0.118 & 2042.2 & 245.5 & 18683.4 & 3148.7 \\
+ & DL   & 0.173 & 2121.4 & 303.7 & 15357.6 & 2375.4 \\
+ & HS   & 0.133 & 2079.4 & 258.0 & 16149.4 & 2312.0 \\
+ & BASS & 0.147 & 2056.5 & 253.8 & 14366.8 & 2057.7 \\
+ & MNL  & 0.517 & 2204.9 & 360.9 & 4360.2 & 623.5 \\
+\hline
+\multirow{6}{*}{2 ($\lambda{=}1$, $\boldsymbol{\Sigma}$ uneq.)}
+ & MGPS & 0.116 & 325.3 & 44.2 & 3122.2 & 727.0 \\
+ & SSL  & 0.123 & 312.5 & 45.1 & 2817.3 & 642.7 \\
+ & DL   & 0.153 & 331.7 & 58.3 & 1806.7 & 404.1 \\
+ & HS   & 0.132 & 312.8 & 47.5 & 2563.4 & 492.7 \\
+ & BASS & 0.144 & 325.1 & 58.1 & 1958.9 & 391.9 \\
+ & MNL  & 0.501 & 586.7 & 109.5 & 1170.9 & 200.0 \\
+\hline
+\multirow{6}{*}{3 ($\lambda{=}5$, $\boldsymbol{\Sigma}{=}\boldsymbol{I}$)}
+ & MGPS & 0.118 & 69.2 & 12.4 & 624.9 & 129.4 \\
+ & SSL  & 0.128 & 73.1 & 10.4 & 644.3 & 122.6 \\
+ & DL   & 0.139 & 77.6 & 13.5 & 588.7 & 91.5 \\
+ & HS   & 0.135 & 72.6 & 10.2 & 590.0 & 123.4 \\
+ & BASS & 0.135 & 68.8 & 11.0 & 538.8 & 86.0 \\
+ & MNL  & 0.517 & 145.1 & 27.7 & 286.4 & 57.0 \\
+\hline
+\multirow{6}{*}{4 ($\lambda{=}5$, $\boldsymbol{\Sigma}$ uneq.)}
+ & MGPS & 0.118 & 13.5 & 4.5 & 120.0 & 41.2 \\
+ & SSL  & 0.122 & 13.0 & 4.2 & 114.6 & 33.7 \\
+ & DL   & 0.139 & 13.6 & 4.8 & 98.3 & 34.9 \\
+ & HS   & 0.148 & 12.5 & 4.6 & 87.2 & 34.7 \\
+ & BASS & 0.138 & 14.3 & 6.0 & 109.3 & 47.2 \\
+ & MNL  & 0.533 & 29.0 & 6.2 & 58.1 & 12.4 \\
+\hline
+\end{tabular}
+\caption{Computational efficiency in the $(K,P)=(1,5)$ scenario: mean sampler wall-clock time, mean effective sample size (ESS) for $\boldsymbol{\Omega}$, and ESS per second, for each method and parameter set, with replicate-level standard deviations. ESS was computed on $20$ replicates per set.}
+\label{tab:sim_timing_1_5}
+\end{table}

@@ -1,0 +1,43 @@
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{llrrrrr}
+\hline
+Set & Method & Time (s) & ESS & SD & ESS/sec & SD \\
+\hline
+\multirow{6}{*}{1 ($\lambda{=}1$, $\boldsymbol{\Sigma}{=}\boldsymbol{I}$)}
+ & MGPS & 0.315 & 2259.5 & 201.1 & 7465.0 & 749.0 \\
+ & SSL  & 0.326 & 2077.9 & 206.0 & 6474.4 & 649.4 \\
+ & DL   & 0.376 & 2133.1 & 322.3 & 5688.4 & 931.9 \\
+ & HS   & 0.345 & 2269.1 & 181.1 & 6790.5 & 921.0 \\
+ & BASS & 0.337 & 2170.1 & 229.2 & 6541.0 & 770.6 \\
+ & MNL  & 1.124 & 2212.5 & 193.0 & 1970.4 & 183.8 \\
+\hline
+\multirow{6}{*}{2 ($\lambda{=}1$, $\boldsymbol{\Sigma}$ uneq.)}
+ & MGPS & 0.321 & 355.8 & 35.2 & 1176.7 & 151.5 \\
+ & SSL  & 0.330 & 330.2 & 30.8 & 1037.0 & 96.5 \\
+ & DL   & 0.376 & 1278.7 & 277.8 & 3462.3 & 854.5 \\
+ & HS   & 0.345 & 338.2 & 36.6 & 981.8 & 125.6 \\
+ & BASS & 0.346 & 325.1 & 55.6 & 968.3 & 169.0 \\
+ & MNL  & 1.098 & 570.8 & 111.9 & 518.7 & 108.3 \\
+\hline
+\multirow{6}{*}{3 ($\lambda{=}5$, $\boldsymbol{\Sigma}{=}\boldsymbol{I}$)}
+ & MGPS & 0.331 & 74.1 & 7.9 & 231.6 & 29.1 \\
+ & SSL  & 0.330 & 73.7 & 7.7 & 230.7 & 26.0 \\
+ & DL   & 0.379 & 930.2 & 282.4 & 2429.3 & 756.0 \\
+ & HS   & 0.344 & 80.4 & 9.3 & 241.0 & 30.9 \\
+ & BASS & 0.348 & 99.7 & 34.3 & 293.3 & 100.5 \\
+ & MNL  & 1.131 & 161.4 & 54.5 & 142.3 & 49.3 \\
+\hline
+\multirow{6}{*}{4 ($\lambda{=}5$, $\boldsymbol{\Sigma}$ uneq.)}
+ & MGPS & 0.332 & 13.6 & 2.9 & 41.9 & 9.0 \\
+ & SSL  & 0.326 & 14.3 & 3.0 & 44.4 & 8.2 \\
+ & DL   & 0.375 & 880.3 & 369.9 & 2387.4 & 990.9 \\
+ & HS   & 0.345 & 14.9 & 2.9 & 44.3 & 9.0 \\
+ & BASS & 0.342 & 19.5 & 16.4 & 57.8 & 46.5 \\
+ & MNL  & 1.114 & 42.1 & 21.4 & 38.7 & 19.5 \\
+\hline
+\end{tabular}
+\caption{Computational efficiency in the $(K,P)=(2,10)$ scenario: mean sampler wall-clock time, mean effective sample size (ESS) for $\boldsymbol{\Omega}$, and ESS per second, for each method and parameter set, with replicate-level standard deviations. ESS was computed on $20$ replicates per set.}
+\label{tab:sim_timing_2_10}
+\end{table}

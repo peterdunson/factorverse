@@ -1,0 +1,45 @@
+\begin{table}[ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.9}
+\begin{tabular}{llrrr}
+\hline
+Set & Method & Mean & Median & SD \\
+\hline
+\multirow{6}{*}{1 ($\lambda{=}1$, $\boldsymbol{\Sigma}{=}\boldsymbol{I}$)}
+ & MGPS & 0.008 & 0.008 & 0.001 \\
+ & SSL  & 7.564 & 7.558 & 0.424 \\
+ & DL   & 0.003 & 0.003 & 0.001 \\
+ & HS   & 0.142 & 0.142 & 0.015 \\
+ & BASS & 0.011 & 0.012 & 0.003 \\
+ & MNL  & 0.007 & 0.007 & 0.001 \\
+\hline
+\multirow{6}{*}{2 ($\lambda{=}1$, $\boldsymbol{\Sigma}$ uneq.)}
+ & MGPS & 0.008 & 0.007 & 0.003 \\
+ & SSL  & 8.449 & 8.474 & 0.578 \\
+ & DL   & 0.002 & 0.002 & 0.001 \\
+ & HS   & 0.218 & 0.218 & 0.023 \\
+ & BASS & 0.002 & 0.002 & 0.001 \\
+ & MNL  & 0.003 & 0.003 & 0.001 \\
+\hline
+\multirow{6}{*}{3 ($\lambda{=}5$, $\boldsymbol{\Sigma}{=}\boldsymbol{I}$)}
+ & MGPS & 1.914 & 1.802 & 0.995 \\
+ & SSL  & 557.561 & 554.524 & 46.515 \\
+ & DL   & 0.780 & 0.751 & 0.263 \\
+ & HS   & 68.153 & 67.455 & 9.292 \\
+ & BASS & 0.821 & 0.777 & 0.366 \\
+ & MNL  & 2.566 & 1.406 & 2.358 \\
+\hline
+\multirow{6}{*}{4 ($\lambda{=}5$, $\boldsymbol{\Sigma}$ uneq.)}
+ & MGPS & 5.298 & 4.167 & 3.458 \\
+ & SSL  & 285.592 & 284.278 & 42.024 \\
+ & DL   & 2.135 & 0.925 & 4.349 \\
+ & HS   & 90.238 & 88.262 & 15.562 \\
+ & BASS & 2.391 & 2.243 & 0.708 \\
+ & MNL  & 11.913 & 10.429 & 6.581 \\
+\hline
+\end{tabular}
+\caption{Mean, median, and standard deviation of the mean squared error of $\widehat{\boldsymbol{\Omega}}$ across $B=100$ replicates, for each method and parameter set in the $(K,P)=(10,200)$ scenario.}
+\label{tab:sim_results_10_200}
+\end{table}

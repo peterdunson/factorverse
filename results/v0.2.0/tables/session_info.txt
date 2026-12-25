@@ -1,0 +1,27 @@
+Generated: 2026-12-24 22:57:18 EST
+Results directory: /Users/peterdunson/Desktop/factorverse/results/v0.2.0 (v0.2.0 layout)
+Commit(s) recorded in the fits: 8eb736268c9fb225a39844681d4101c3b7d308a4
+
+Timing columns (Time, ESS/sec) are hardware-dependent. All other columns
+are deterministic given the seeds on the recorded platform, and may differ
+slightly across BLAS libraries, compilers, or CPU architectures.
+
+R version 4.5.1 (2025-06-13)
+Platform: aarch64-apple-darwin20
+Running under: macOS 27.3.1
+
+Matrix products: default
+BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib 
+LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
+
+locale:
+[1] C.UTF-8/C.UTF-8/C.UTF-8/C/C.UTF-8/C.UTF-8
+
+time zone: America/New_York
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices datasets  utils     methods   base     
+
+loaded via a namespace (and not attached):
+[1] compiler_4.5.1 tools_4.5.1    renv_1.2.4    
